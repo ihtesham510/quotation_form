@@ -8,12 +8,10 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 
 	await builder.loadFonts()
 
-	// Enhanced Title with colored header box
 	builder.drawTitle('CURTAINS & BLINDS QUOTATION')
 	builder.drawKeyValueBox('Quote Date', data.quoteDate)
 	builder.drawKeyValueBox('Quote ID', `#${data.id.slice(-8)}`)
 
-	// Customer Information Section with structured key-value boxes
 	builder.drawHeading('Customer Information')
 
 	builder.drawKeyValueBox('Name', data.customer.name)
@@ -28,25 +26,21 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 		builder.drawKeyValueBox('Project Address', data.customer.projectAddress)
 	}
 
-	// Payment Terms
 	if (data.paymentTerms) {
 		builder.drawKeyValueBox('Payment Terms', data.paymentTerms)
 	}
 
-	// Product Breakdown Section with enhanced table layout
 	builder.drawHeading('Product Breakdown')
 
 	if (data.products.length === 0) {
-		builder.drawInfoBox('No products with valid pricing in this quote.', 'warning')
+		builder.drawInfoBox('No products with valid pricing in this quote.')
 	} else {
-		// Create products table with enhanced wrapping support
 		const productHeaders = ['Product', 'Specifications', 'Qty', 'Unit Price', 'Total']
 		const productRows: string[][] = []
 
 		for (const product of data.products) {
 			const sqm = product.width * product.height
 
-			// Main product row with simplified specifications
 			let specifications = ''
 			let unitPriceDisplay = ''
 
@@ -72,10 +66,8 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				`$${product.total.toFixed(2)}`,
 			])
 
-			// Product details in a more organized way
 			const details = []
 
-			// Product information
 			if (product.label && product.label !== product.name) {
 				details.push(`Product: ${product.name}`)
 			}
@@ -83,7 +75,6 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				details.push(`Category: ${product.categoryName}`)
 			}
 
-			// Features and options
 			const features = []
 			if (product.color && product.color !== 'White') {
 				features.push(`Color: ${product.color}`)
@@ -99,23 +90,14 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				details.push(features.join(' • '))
 			}
 
-			// Add details row if there are any details
 			if (details.length > 0) {
-				productRows.push([
-					'', // Empty product column
-					details.join('\n'), // Details in specifications column
-					'',
-					'',
-					'', // Empty other columns
-				])
+				productRows.push(['', details.join('\n'), '', '', ''])
 			}
 
-			// Special features in separate row
 			if (product.specialFeatures) {
 				productRows.push(['', `Special Features:\n${product.specialFeatures}`, '', '', ''])
 			}
 
-			// Pricing breakdown
 			if (product.effectivePrice !== product.basePrice) {
 				const markupAmount = product.effectivePrice - product.basePrice
 				productRows.push([
@@ -127,7 +109,6 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				])
 			}
 
-			// GST breakdown if applicable
 			if (data.pricing.gstEnabled && product.gstAmount > 0) {
 				productRows.push([
 					'',
@@ -138,24 +119,20 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				])
 			}
 
-			// Add spacing between products
 			if (data.products.indexOf(product) < data.products.length - 1) {
 				productRows.push(['', '', '', '', ''])
 			}
 		}
 
-		// Draw products table with optimized column widths for better text display
-		const productColumnWidths = [100, 180, 35, 90, 90] // Adjusted for better content distribution
+		const productColumnWidths = [100, 180, 35, 90, 90]
 		builder.drawTable(productHeaders, productRows, productColumnWidths)
 	}
 
-	// Additional Items & Services Section
 	const hasAdditionalItems = data.addOns.length > 0 || data.customServices.length > 0
 
 	if (hasAdditionalItems) {
 		builder.drawHeading('Additional Items & Services')
 
-		// Add-ons Table with enhanced text wrapping
 		if (data.addOns.length > 0) {
 			builder.drawSubheading('Additional Items')
 			const addOnHeaders = ['Item', 'Specifications', 'Qty', 'Unit Price', 'Total']
@@ -180,18 +157,10 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 					`${addOn.total.toFixed(2)}`,
 				])
 
-				// Add description row if available
 				if (addOn.description) {
-					addOnRows.push([
-						'', // Empty item
-						`Description:\n${addOn.description}`, // Description with proper wrapping
-						'',
-						'',
-						'', // Empty other columns
-					])
+					addOnRows.push(['', `Description:\n${addOn.description}`, '', '', ''])
 				}
 
-				// Add GST breakdown if applicable
 				if (data.pricing.gstEnabled && addOn.gstAmount > 0) {
 					addOnRows.push([
 						'',
@@ -207,7 +176,6 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 			builder.drawTable(addOnHeaders, addOnRows, addOnColumnWidths)
 		}
 
-		// Custom Services Table with enhanced layout
 		if (data.customServices.length > 0) {
 			builder.drawSubheading('Custom Services')
 			const serviceHeaders = ['Service', 'Description', 'Total']
@@ -216,7 +184,6 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 			for (const service of data.customServices) {
 				serviceRows.push([service.name, service.description || 'Custom service', `${service.total.toFixed(2)}`])
 
-				// Add GST breakdown if applicable
 				if (data.pricing.gstEnabled && service.gstAmount > 0) {
 					serviceRows.push([
 						'',
@@ -231,27 +198,16 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 		}
 	}
 
-	// Enhanced Pricing Summary Section
 	builder.drawHeading('Pricing Summary')
 
 	const subtotalAfterMarkup = data.pricing.subtotalBeforeMarkupAndDiscount + data.pricing.totalMarkup
 
-	builder.drawKeyValueBox(
-		'Subtotal',
-		`${subtotalAfterMarkup.toFixed(2)}`,
-		[0.9, 0.95, 1.0], // Light blue accent
-	)
+	builder.drawKeyValueBox('Subtotal', `${subtotalAfterMarkup.toFixed(2)}`)
 
-	// GST section
 	if (data.pricing.gstEnabled && data.pricing.totalGST > 0) {
-		builder.drawKeyValueBox(
-			`GST (${data.pricing.gstRate}%)`,
-			`+${data.pricing.totalGST.toFixed(2)}`,
-			[0.95, 0.95, 0.9], // Light yellow for tax
-		)
+		builder.drawKeyValueBox(`GST (${data.pricing.gstRate}%)`, `+${data.pricing.totalGST.toFixed(2)}`)
 	}
 
-	// Discount section
 	if (data.pricing.discountAmount > 0) {
 		let discountLabel = 'Discount'
 		if (data.pricing.discountType === 'percentage') {
@@ -264,21 +220,11 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 			discountLabel += ` - ${data.pricing.discountReason}`
 		}
 
-		builder.drawKeyValueBox(
-			discountLabel,
-			`-${data.pricing.discountAmount.toFixed(2)}`,
-			[1.0, 0.9, 0.9], // Light red for discount
-		)
+		builder.drawKeyValueBox(discountLabel, `-${data.pricing.discountAmount.toFixed(2)}`)
 	}
 
-	// Final total in success color box (prominent)
-	builder.drawKeyValueBox(
-		'GRAND TOTAL',
-		`${data.pricing.grandTotal.toFixed(2)}`,
-		[0.8, 0.95, 0.8], // Success green
-	)
+	builder.drawKeyValueBox('GRAND TOTAL', `${data.pricing.grandTotal.toFixed(2)}`)
 
-	// Quote summary stats
 	const productCount = data.products.length
 	const addOnCount = data.addOns.length
 	const serviceCount = data.customServices.length
@@ -286,36 +232,24 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 
 	if (totalItems > 0) {
 		const summaryText = `Quote Summary: ${productCount} product${productCount !== 1 ? 's' : ''}, ${addOnCount} add-on${addOnCount !== 1 ? 's' : ''}, ${serviceCount} custom service${serviceCount !== 1 ? 's' : ''}`
-		builder.drawInfoBox(summaryText, 'info')
+		builder.drawInfoBox(summaryText)
 	}
 
-	// Professional footer with success message
-	builder.drawInfoBox(
-		'Thank you for choosing our curtains and blinds services! We look forward to working with you.',
-		'success',
-	)
+	builder.drawInfoBox('Thank you for choosing our curtains and blinds services! We look forward to working with you.')
 
-	// Important notes
 	if (data.pricing.gstEnabled) {
-		builder.drawInfoBox(
-			'All prices are inclusive of GST where applicable. GST will be itemized on your final invoice.',
-			'info',
-		)
+		builder.drawInfoBox('All prices are inclusive of GST where applicable. GST will be itemized on your final invoice.')
 	}
 
-	// Terms and conditions note
 	builder.drawInfoBox(
 		'This quote is subject to our standard terms and conditions. Final measurements will be taken before installation.',
-		'info',
 	)
 
-	// Generation timestamp
 	const timestamp = `Generated on: ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`
 	builder.drawSmallText(timestamp)
 
-	// Quote validity
 	const validityDate = new Date()
-	validityDate.setDate(validityDate.getDate() + 30) // 30 days validity
+	validityDate.setDate(validityDate.getDate() + 30)
 	builder.drawSmallText(`Quote valid until: ${validityDate.toLocaleDateString()}`)
 
 	const pdfBytes = await doc.save()

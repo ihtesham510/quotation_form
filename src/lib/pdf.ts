@@ -38,7 +38,7 @@ export interface PDFConfig {
 		cellPadding: number
 		headerHeight: number
 		rowHeight: number
-		minRowHeight: number // Add minimum row height
+		minRowHeight: number
 	}
 }
 
@@ -107,37 +107,6 @@ export class PDFBuilder {
 		this.currentY = PDF_CONFIG.pageHeight - PDF_CONFIG.margin
 	}
 
-	private drawRectangle(
-		x: number,
-		y: number,
-		width: number,
-		height: number,
-		fillColor?: [number, number, number],
-		borderColor?: [number, number, number],
-		borderWidth = 1,
-	): void {
-		if (fillColor) {
-			this.currentPage.drawRectangle({
-				x,
-				y,
-				width,
-				height,
-				color: rgb(...fillColor),
-			})
-		}
-
-		if (borderColor) {
-			this.currentPage.drawRectangle({
-				x,
-				y,
-				width,
-				height,
-				borderColor: rgb(...borderColor),
-				borderWidth,
-			})
-		}
-	}
-
 	private drawText(
 		text: string,
 		x: number,
@@ -157,13 +126,12 @@ export class PDFBuilder {
 
 	// Enhanced text wrapping method
 	private wrapText(text: string, maxWidth: number, fontSize: number, font: 'regular' | 'bold' = 'regular'): string[] {
-		// First split by existing line breaks
 		const paragraphs = text.split('\n')
 		const allLines: string[] = []
 
 		for (const paragraph of paragraphs) {
 			if (paragraph.trim() === '') {
-				allLines.push('') // Keep empty lines
+				allLines.push('')
 				continue
 			}
 
@@ -172,7 +140,6 @@ export class PDFBuilder {
 
 			for (const word of words) {
 				const testLine = currentLine ? `${currentLine} ${word}` : word
-				// Remove any remaining newlines from individual words
 				const cleanTestLine = testLine.replace(/\n/g, ' ')
 				const testWidth = this.fonts[font].widthOfTextAtSize(cleanTestLine, fontSize)
 
@@ -183,7 +150,6 @@ export class PDFBuilder {
 						allLines.push(currentLine)
 						currentLine = word
 					} else {
-						// Word is too long, break it
 						allLines.push(word)
 					}
 				}
@@ -196,7 +162,7 @@ export class PDFBuilder {
 
 		return allLines
 	}
-	// Enhanced method to calculate text height
+
 	private calculateTextHeight(
 		text: string,
 		maxWidth: number,
@@ -207,7 +173,6 @@ export class PDFBuilder {
 		return lines.length * fontSize * PDF_CONFIG.lineHeight
 	}
 
-	// Enhanced method to draw wrapped text
 	private drawWrappedText(
 		text: string,
 		x: number,
@@ -222,12 +187,10 @@ export class PDFBuilder {
 		let currentY = y
 
 		for (const line of lines) {
-			// Clean the line of any remaining newlines before drawing
 			const cleanLine = line.replace(/\n/g, ' ')
 			let drawX = x
 
 			if (cleanLine.trim() !== '') {
-				// Only process non-empty lines
 				if (align === 'center') {
 					const lineWidth = this.fonts[font].widthOfTextAtSize(cleanLine, fontSize)
 					drawX = x + (maxWidth - lineWidth) / 2
@@ -243,6 +206,7 @@ export class PDFBuilder {
 
 		return currentY
 	}
+
 	private drawLine(
 		text: string,
 		fontSize: number,
@@ -279,7 +243,7 @@ export class PDFBuilder {
 		this.currentY -= PDF_CONFIG.fontSize.body * PDF_CONFIG.lineHeight * multiplier
 	}
 
-	// Enhanced table drawing with text wrapping
+	// Simplified table drawing - minimal styling with borders only
 	drawTable(headers: string[], rows: string[][], columnWidths?: number[]): void {
 		const tableWidth = PDF_CONFIG.pageWidth - PDF_CONFIG.margin * 2
 		const colCount = headers.length
@@ -288,8 +252,6 @@ export class PDFBuilder {
 
 		// Calculate row heights based on content
 		const rowHeights: number[] = []
-
-		// Header height
 		const headerHeight = PDF_CONFIG.tableConfig.headerHeight
 
 		// Calculate height for each row
@@ -298,7 +260,7 @@ export class PDFBuilder {
 
 			for (let colIndex = 0; colIndex < rows[rowIndex].length; colIndex++) {
 				const cellText = rows[rowIndex][colIndex] || ''
-				if (cellText.trim() === '') continue // Skip empty cells
+				if (cellText.trim() === '') continue
 
 				const maxTextWidth = colWidths[colIndex] - PDF_CONFIG.tableConfig.cellPadding * 2
 				const textHeight = this.calculateTextHeight(cellText, maxTextWidth, PDF_CONFIG.fontSize.body)
@@ -311,30 +273,25 @@ export class PDFBuilder {
 		}
 
 		// Calculate total table height
-		const totalHeight =
-			headerHeight +
-			rowHeights.reduce((sum, height) => sum + height, 0) +
-			(rowHeights.length + 1) * PDF_CONFIG.tableConfig.borderWidth
-
+		const totalHeight = headerHeight + rowHeights.reduce((sum, height) => sum + height, 0)
 		this.checkPageSpace(totalHeight)
 
 		let currentX = PDF_CONFIG.margin
 		let tableY = this.currentY
 
-		// Draw header row
+		// Draw header row - simple border only
 		for (let i = 0; i < headers.length; i++) {
-			// Header background
-			this.drawRectangle(
-				currentX,
-				tableY - headerHeight,
-				colWidths[i],
-				headerHeight,
-				PDF_CONFIG.colors.tableHeader,
-				PDF_CONFIG.colors.border,
-				PDF_CONFIG.tableConfig.borderWidth,
-			)
+			// Simple border for header
+			this.currentPage.drawRectangle({
+				x: currentX,
+				y: tableY - headerHeight,
+				width: colWidths[i],
+				height: headerHeight,
+				borderColor: rgb(...PDF_CONFIG.colors.border),
+				borderWidth: 1,
+			})
 
-			// Header text (centered)
+			// Header text (bold, left-aligned)
 			const maxTextWidth = colWidths[i] - PDF_CONFIG.tableConfig.cellPadding * 2
 			this.drawWrappedText(
 				headers[i],
@@ -342,9 +299,9 @@ export class PDFBuilder {
 				tableY - PDF_CONFIG.tableConfig.cellPadding - PDF_CONFIG.fontSize.body,
 				maxTextWidth,
 				PDF_CONFIG.fontSize.body,
-				[1, 1, 1], // White text
+				PDF_CONFIG.colors.text,
 				'bold',
-				'center',
+				'left',
 			)
 
 			currentX += colWidths[i]
@@ -352,25 +309,23 @@ export class PDFBuilder {
 
 		tableY -= headerHeight
 
-		// Draw data rows
+		// Draw data rows - simple borders only
 		for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
 			currentX = PDF_CONFIG.margin
-			const isAlternate = rowIndex % 2 === 1
 			const rowHeight = rowHeights[rowIndex]
 
 			for (let colIndex = 0; colIndex < rows[rowIndex].length; colIndex++) {
-				// Cell background
-				this.drawRectangle(
-					currentX,
-					tableY - rowHeight,
-					colWidths[colIndex],
-					rowHeight,
-					isAlternate ? PDF_CONFIG.colors.tableAlt : [1, 1, 1],
-					PDF_CONFIG.colors.border,
-					PDF_CONFIG.tableConfig.borderWidth,
-				)
+				// Simple border for cells
+				this.currentPage.drawRectangle({
+					x: currentX,
+					y: tableY - rowHeight,
+					width: colWidths[colIndex],
+					height: rowHeight,
+					borderColor: rgb(...PDF_CONFIG.colors.border),
+					borderWidth: 1,
+				})
 
-				// Cell text with wrapping
+				// Cell text
 				const cellText = rows[rowIndex][colIndex] || ''
 				if (cellText.trim() !== '') {
 					const maxTextWidth = colWidths[colIndex] - PDF_CONFIG.tableConfig.cellPadding * 2
@@ -382,7 +337,7 @@ export class PDFBuilder {
 						PDF_CONFIG.fontSize.body,
 						PDF_CONFIG.colors.text,
 						'regular',
-						colIndex === headers.length - 1 ? 'right' : 'left', // Right align last column (usually totals)
+						colIndex === headers.length - 1 ? 'right' : 'left',
 					)
 				}
 
@@ -398,13 +353,11 @@ export class PDFBuilder {
 
 	// Enhanced table method with better product layout
 	drawProductTable(headers: string[], products: any[]): void {
-		// const tableWidth = PDF_CONFIG.pageWidth - PDF_CONFIG.margin * 2
-		const columnWidths = [120, 200, 40, 80, 80] // Increased specifications column
+		const columnWidths = [120, 200, 40, 80, 80]
 
 		for (let productIndex = 0; productIndex < products.length; productIndex++) {
 			const product = products[productIndex]
 
-			// Create main product row
 			const mainRow = [
 				product.label || product.name,
 				this.formatProductSpecs(product),
@@ -413,16 +366,13 @@ export class PDFBuilder {
 				`$${product.total.toFixed(2)}`,
 			]
 
-			// Draw main product row
 			this.drawTable(headers, [mainRow], columnWidths)
 
-			// Create detail rows if needed
 			const detailRows = this.createProductDetailRows(product)
 			if (detailRows.length > 0) {
 				this.drawTable([], detailRows, columnWidths)
 			}
 
-			// Add spacing between products
 			if (productIndex < products.length - 1) {
 				this.addSpacing(0.5)
 			}
@@ -465,7 +415,6 @@ export class PDFBuilder {
 	private createProductDetailRows(product: any): string[][] {
 		const detailRows: string[][] = []
 
-		// Product details
 		let details = []
 		if (product.label && product.label !== product.name) {
 			details.push(`Product: ${product.name}`)
@@ -507,143 +456,32 @@ export class PDFBuilder {
 		return detailRows
 	}
 
-	// Keep all existing methods for backward compatibility
 	drawTitle(text: string): void {
-		const boxHeight = PDF_CONFIG.fontSize.title * PDF_CONFIG.lineHeight + PDF_CONFIG.boxPadding * 2
-		const boxWidth = PDF_CONFIG.pageWidth - PDF_CONFIG.margin * 2
-
-		this.checkPageSpace(boxHeight)
-
-		this.drawRectangle(
-			PDF_CONFIG.margin,
-			this.currentY - boxHeight + PDF_CONFIG.fontSize.title * PDF_CONFIG.lineHeight,
-			boxWidth,
-			boxHeight,
-			PDF_CONFIG.colors.primary,
-			PDF_CONFIG.colors.border,
-		)
-
-		this.drawText(
-			text,
-			PDF_CONFIG.margin + PDF_CONFIG.boxPadding,
-			this.currentY - PDF_CONFIG.boxPadding,
-			PDF_CONFIG.fontSize.title,
-			[1, 1, 1],
-			'bold',
-		)
-
-		this.currentY -= boxHeight
+		this.addSpacing(0.5)
+		this.drawLine(text, PDF_CONFIG.fontSize.title, PDF_CONFIG.colors.text, 'bold')
+		this.addSpacing(1)
 	}
 
 	drawHeading(text: string): void {
 		this.addSpacing(1.5)
-		const boxHeight = PDF_CONFIG.fontSize.heading * PDF_CONFIG.lineHeight + PDF_CONFIG.boxPadding * 1.5
-		const boxWidth = PDF_CONFIG.pageWidth - PDF_CONFIG.margin * 2
-
-		this.checkPageSpace(boxHeight)
-
-		this.drawRectangle(
-			PDF_CONFIG.margin,
-			this.currentY - boxHeight + PDF_CONFIG.fontSize.heading * PDF_CONFIG.lineHeight,
-			boxWidth,
-			boxHeight,
-			PDF_CONFIG.colors.accent,
-			PDF_CONFIG.colors.border,
-		)
-
-		this.drawText(
-			text,
-			PDF_CONFIG.margin + PDF_CONFIG.boxPadding,
-			this.currentY - PDF_CONFIG.boxPadding * 0.75,
-			PDF_CONFIG.fontSize.heading,
-			PDF_CONFIG.colors.primary,
-			'bold',
-		)
-
-		this.currentY -= boxHeight
-	}
-
-	drawInfoBox(text: string, type: 'success' | 'warning' | 'error' | 'info' = 'info'): void {
-		const colorMap = {
-			success: PDF_CONFIG.colors.success,
-			warning: PDF_CONFIG.colors.warning,
-			error: PDF_CONFIG.colors.error,
-			info: PDF_CONFIG.colors.accent,
-		}
-
-		const boxWidth = PDF_CONFIG.pageWidth - PDF_CONFIG.margin * 2
-		const maxTextWidth = boxWidth - PDF_CONFIG.boxPadding * 2
-		const textHeight = this.calculateTextHeight(text, maxTextWidth, PDF_CONFIG.fontSize.body)
-		const boxHeight = textHeight + PDF_CONFIG.boxPadding * 2
-
-		this.checkPageSpace(boxHeight)
-
-		this.drawRectangle(
-			PDF_CONFIG.margin,
-			this.currentY - boxHeight + textHeight,
-			boxWidth,
-			boxHeight,
-			colorMap[type],
-			PDF_CONFIG.colors.border,
-		)
-
-		this.drawWrappedText(
-			text,
-			PDF_CONFIG.margin + PDF_CONFIG.boxPadding,
-			this.currentY - PDF_CONFIG.boxPadding,
-			maxTextWidth,
-			PDF_CONFIG.fontSize.body,
-			PDF_CONFIG.colors.text,
-			'regular',
-		)
-
-		this.currentY -= boxHeight
+		this.drawLine(text, PDF_CONFIG.fontSize.heading, PDF_CONFIG.colors.text, 'bold')
 		this.addSpacing(0.5)
 	}
 
-	drawKeyValueBox(key: string, value: string, color?: [number, number, number]): void {
-		const boxHeight = PDF_CONFIG.fontSize.body * PDF_CONFIG.lineHeight + PDF_CONFIG.boxPadding * 2
-		const boxWidth = PDF_CONFIG.pageWidth - PDF_CONFIG.margin * 2
-		const bgColor = color || PDF_CONFIG.colors.background
-
-		this.checkPageSpace(boxHeight)
-
-		this.drawRectangle(
-			PDF_CONFIG.margin,
-			this.currentY - boxHeight + PDF_CONFIG.fontSize.body * PDF_CONFIG.lineHeight,
-			boxWidth,
-			boxHeight,
-			bgColor,
-			PDF_CONFIG.colors.border,
-		)
-
-		this.drawText(
-			key,
-			PDF_CONFIG.margin + PDF_CONFIG.boxPadding,
-			this.currentY - PDF_CONFIG.boxPadding,
-			PDF_CONFIG.fontSize.body,
-			PDF_CONFIG.colors.text,
-			'bold',
-		)
-
-		const valueWidth = this.fonts.regular.widthOfTextAtSize(value, PDF_CONFIG.fontSize.body)
-		this.drawText(
-			value,
-			PDF_CONFIG.pageWidth - PDF_CONFIG.margin - PDF_CONFIG.boxPadding - valueWidth,
-			this.currentY - PDF_CONFIG.boxPadding,
-			PDF_CONFIG.fontSize.body,
-			PDF_CONFIG.colors.text,
-			'regular',
-		)
-
-		this.currentY -= boxHeight
-		this.addSpacing(0.2)
+	drawInfoBox(text: string): void {
+		this.addSpacing(0.5)
+		this.drawBodyText(text)
+		this.addSpacing(0.5)
 	}
 
-	// Keep original methods for backward compatibility
+	drawKeyValueBox(key: string, value: string): void {
+		// Simple two-column layout without boxes
+		this.drawTwoColumn(key, value, false)
+	}
+
 	drawSubheading(text: string): void {
 		this.addSpacing(0.3)
-		this.drawLine(text, PDF_CONFIG.fontSize.subheading, PDF_CONFIG.colors.secondary, 'bold')
+		this.drawLine(text, PDF_CONFIG.fontSize.subheading, PDF_CONFIG.colors.text, 'bold')
 		this.addSpacing(0.2)
 	}
 
