@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Checkbox } from '@/components/ui/checkbox'
 import { productSchema, type ProductFormValues } from './schemas'
 import type { Product, Category } from './types'
 import { Check, ChevronsUpDown, Plus, Trash2, Info } from 'lucide-react'
@@ -26,6 +27,176 @@ interface ProductFormSheetProps {
 	defaultValues?: Product
 }
 
+function DependenciesSection({ addOnIndex, form }: { addOnIndex: number; form: any }) {
+	const { fields, append, remove } = useFieldArray({
+		control: form.control,
+		name: `addOns.${addOnIndex}.dependencies`,
+	})
+
+	const addDependency = () => {
+		append({
+			minHeight: undefined,
+			minWidth: undefined,
+			maxHeight: undefined,
+			maxWidth: undefined,
+			price: 0,
+		})
+	}
+
+	return (
+		<div className='space-y-3 border-t pt-3'>
+			<div className='flex justify-between items-center'>
+				<div>
+					<h6 className='text-xs font-medium'>Price Dependencies</h6>
+					<p className='text-xs text-muted-foreground'>Configure dimension-based pricing</p>
+				</div>
+				<Button type='button' variant='outline' size='sm' onClick={addDependency}>
+					<Plus className='w-3 h-3 mr-1' />
+					Add Rule
+				</Button>
+			</div>
+
+			{fields.length > 0 && (
+				<div className='space-y-2'>
+					{fields.map((field, depIndex) => (
+						<Card key={field.id} className='p-3 bg-muted/50'>
+							<div className='space-y-3'>
+								<div className='flex justify-between items-center'>
+									<span className='text-xs font-medium'>Rule #{depIndex + 1}</span>
+									<Button
+										type='button'
+										variant='ghost'
+										size='sm'
+										onClick={() => remove(depIndex)}
+										className='h-6 w-6 p-0 text-red-600'
+									>
+										<Trash2 className='w-3 h-3' />
+									</Button>
+								</div>
+
+								<div className='grid grid-cols-2 gap-2'>
+									<FormField
+										control={form.control}
+										name={`addOns.${addOnIndex}.dependencies.${depIndex}.minWidth`}
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel className='text-xs'>Min Width</FormLabel>
+												<FormControl>
+													<Input
+														type='number'
+														step='0.01'
+														placeholder='Optional'
+														{...field}
+														value={field.value ?? ''}
+														onChange={e =>
+															field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
+														}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+
+									<FormField
+										control={form.control}
+										name={`addOns.${addOnIndex}.dependencies.${depIndex}.maxWidth`}
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel className='text-xs'>Max Width</FormLabel>
+												<FormControl>
+													<Input
+														type='number'
+														step='0.01'
+														placeholder='Optional'
+														{...field}
+														value={field.value ?? ''}
+														onChange={e =>
+															field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
+														}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+
+									<FormField
+										control={form.control}
+										name={`addOns.${addOnIndex}.dependencies.${depIndex}.minHeight`}
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel className='text-xs'>Min Height</FormLabel>
+												<FormControl>
+													<Input
+														type='number'
+														step='0.01'
+														placeholder='Optional'
+														{...field}
+														value={field.value ?? ''}
+														onChange={e =>
+															field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
+														}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+
+									<FormField
+										control={form.control}
+										name={`addOns.${addOnIndex}.dependencies.${depIndex}.maxHeight`}
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel className='text-xs'>Max Height</FormLabel>
+												<FormControl>
+													<Input
+														type='number'
+														step='0.01'
+														placeholder='Optional'
+														{...field}
+														value={field.value ?? ''}
+														onChange={e =>
+															field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
+														}
+													/>
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+								</div>
+
+								<FormField
+									control={form.control}
+									name={`addOns.${addOnIndex}.dependencies.${depIndex}.price`}
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel className='text-xs'>Price for this range</FormLabel>
+											<FormControl>
+												<Input
+													type='number'
+													step='0.01'
+													min='0'
+													placeholder='0.00'
+													{...field}
+													onChange={e => field.onChange(Number.parseFloat(e.target.value) || 0)}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							</div>
+						</Card>
+					))}
+				</div>
+			)}
+		</div>
+	)
+}
+
 export function ProductFormSheet({ open, onOpenChange, onSave, categories, defaultValues }: ProductFormSheetProps) {
 	const isEditing = !!defaultValues
 
@@ -40,12 +211,26 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 			leadTime: defaultValues?.leadTime || '',
 			specialConditions: defaultValues?.specialConditions || '',
 			priceMatrix: defaultValues?.priceMatrix || [],
+			addOns: defaultValues?.addOns || [],
 		},
 	})
 
-	const { fields, append, remove } = useFieldArray({
+	const {
+		fields: matrixFields,
+		append: appendMatrix,
+		remove: removeMatrix,
+	} = useFieldArray({
 		control: form.control,
 		name: 'priceMatrix',
+	})
+
+	const {
+		fields: addOnFields,
+		append: appendAddOn,
+		remove: removeAddOn,
+	} = useFieldArray({
+		control: form.control,
+		name: 'addOns',
 	})
 
 	const watchedPriceType = form.watch('priceType')
@@ -87,6 +272,12 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 	}
 
 	const handleSave = async (data: ProductFormValues) => {
+		if (data.addOns) {
+			data.addOns = data.addOns.map(addon => ({
+				...addon,
+				price: addon.dependencies && addon.dependencies.length > 0 ? 0 : addon.price,
+			}))
+		}
 		try {
 			console.log('Form data before validation:', data)
 
@@ -123,21 +314,38 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 	}
 
 	const addMatrixEntry = () => {
-		append({ width: 0, height: 0, price: 0 })
+		appendMatrix({ width: 0, height: 0, price: 0 })
 	}
 
 	const removeMatrixEntry = (index: number) => {
-		remove(index)
+		removeMatrix(index)
 		form.clearErrors(`priceMatrix.${index}`)
 	}
 
+	const addAddOnEntry = () => {
+		appendAddOn({
+			name: '',
+			description: '',
+			price: 0,
+			priceType: 'fixed',
+			required: false,
+			defaultSelected: false,
+			dependencies: [],
+		})
+	}
+
+	const removeAddOnEntry = (index: number) => {
+		removeAddOn(index)
+		form.clearErrors(`addOns.${index}`)
+	}
+
 	useEffect(() => {
-		if (watchedPriceType !== 'matrix' && fields.length > 0) {
-			for (let i = fields.length - 1; i >= 0; i--) {
-				remove(i)
+		if (watchedPriceType !== 'matrix' && matrixFields.length > 0) {
+			for (let i = matrixFields.length - 1; i >= 0; i--) {
+				removeMatrix(i)
 			}
 		}
-	}, [watchedPriceType, fields.length, remove])
+	}, [watchedPriceType, matrixFields.length, removeMatrix])
 
 	return (
 		<Sheet open={open} onOpenChange={handleOpenChange}>
@@ -313,7 +521,7 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 												</Alert>
 											)}
 
-											{fields.length === 0 && (
+											{matrixFields.length === 0 && (
 												<Alert>
 													<AlertDescription>
 														No price matrix entries configured. Add at least one size/price combination.
@@ -322,7 +530,7 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 											)}
 
 											<div className='space-y-3 max-h-60 overflow-y-auto'>
-												{fields.map((field, index) => (
+												{matrixFields.map((field, index) => (
 													<Card key={field.id} className='p-4'>
 														<div className='grid grid-cols-4 gap-3 items-start'>
 															<FormField
@@ -407,6 +615,165 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 											</div>
 										</div>
 									)}
+
+									{/* Add-ons Configuration */}
+									<div className='space-y-4'>
+										<div className='flex justify-between items-center'>
+											<div>
+												<h4 className='text-sm font-medium'>Product Add-ons</h4>
+												<p className='text-sm text-muted-foreground'>Configure optional or required accessories</p>
+											</div>
+											<Button type='button' variant='outline' size='sm' onClick={addAddOnEntry}>
+												<Plus className='w-4 h-4 mr-2' />
+												Add Add-on
+											</Button>
+										</div>
+
+										{addOnFields.length === 0 && (
+											<Alert>
+												<AlertDescription>
+													No add-ons configured. Add optional accessories or required items for this product.
+												</AlertDescription>
+											</Alert>
+										)}
+
+										<div className='space-y-4 max-h-96 overflow-y-auto'>
+											{addOnFields.map((field, index) => (
+												<Card key={field.id} className='p-4'>
+													<div className='space-y-4'>
+														<div className='flex justify-between items-start'>
+															<h5 className='text-sm font-medium'>Add-on #{index + 1}</h5>
+															<Button
+																type='button'
+																variant='ghost'
+																size='sm'
+																onClick={() => removeAddOnEntry(index)}
+																className='text-red-600 hover:text-red-700 h-8'
+															>
+																<Trash2 className='w-4 h-4' />
+															</Button>
+														</div>
+
+														<div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+															<FormField
+																control={form.control}
+																name={`addOns.${index}.name`}
+																render={({ field }) => (
+																	<FormItem>
+																		<FormLabel className='text-xs'>Name</FormLabel>
+																		<FormControl>
+																			<Input placeholder='e.g., Motorized System' {...field} />
+																		</FormControl>
+																		<FormMessage />
+																	</FormItem>
+																)}
+															/>
+
+															<FormField
+																control={form.control}
+																name={`addOns.${index}.priceType`}
+																render={({ field }) => (
+																	<FormItem>
+																		<FormLabel className='text-xs'>Price Type</FormLabel>
+																		<Select onValueChange={field.onChange} value={field.value}>
+																			<FormControl>
+																				<SelectTrigger>
+																					<SelectValue />
+																				</SelectTrigger>
+																			</FormControl>
+																			<SelectContent>
+																				<SelectItem value='fixed'>Fixed Price</SelectItem>
+																				<SelectItem value='multiplyer'>Multiplier (x base price)</SelectItem>
+																				<SelectItem value='sqm'>Per SQM</SelectItem>
+																				<SelectItem value='linear_meter'>Per Linear Meter</SelectItem>
+																			</SelectContent>
+																		</Select>
+																		<FormMessage />
+																	</FormItem>
+																)}
+															/>
+														</div>
+
+														<FormField
+															control={form.control}
+															name={`addOns.${index}.description`}
+															render={({ field }) => (
+																<FormItem>
+																	<FormLabel className='text-xs'>Description</FormLabel>
+																	<FormControl>
+																		<Textarea
+																			placeholder='Describe this add-on'
+																			className='min-h-[60px] resize-none'
+																			{...field}
+																		/>
+																	</FormControl>
+																	<FormMessage />
+																</FormItem>
+															)}
+														/>
+
+														{/* Dependencies Section */}
+														<DependenciesSection addOnIndex={index} form={form} />
+
+														{/* Show price field only if no dependencies */}
+														{(!form.watch(`addOns.${index}.dependencies`) ||
+															form.watch(`addOns.${index}.dependencies`)?.length === 0) && (
+															<FormField
+																control={form.control}
+																name={`addOns.${index}.price`}
+																render={({ field }) => (
+																	<FormItem>
+																		<FormLabel className='text-xs'>Price</FormLabel>
+																		<FormControl>
+																			<Input
+																				type='number'
+																				step='0.01'
+																				min='0'
+																				placeholder='0.00'
+																				{...field}
+																				onChange={e => field.onChange(Number.parseFloat(e.target.value) || 0)}
+																			/>
+																		</FormControl>
+																		<FormMessage />
+																	</FormItem>
+																)}
+															/>
+														)}
+
+														<div className='flex gap-4'>
+															<FormField
+																control={form.control}
+																name={`addOns.${index}.required`}
+																render={({ field }) => (
+																	<FormItem className='flex items-center space-x-2 space-y-0'>
+																		<FormControl>
+																			<Checkbox checked={field.value} onCheckedChange={field.onChange} />
+																		</FormControl>
+																		<FormLabel className='text-xs font-normal cursor-pointer'>Required</FormLabel>
+																	</FormItem>
+																)}
+															/>
+
+															<FormField
+																control={form.control}
+																name={`addOns.${index}.defaultSelected`}
+																render={({ field }) => (
+																	<FormItem className='flex items-center space-x-2 space-y-0'>
+																		<FormControl>
+																			<Checkbox checked={field.value} onCheckedChange={field.onChange} />
+																		</FormControl>
+																		<FormLabel className='text-xs font-normal cursor-pointer'>
+																			Default Selected
+																		</FormLabel>
+																	</FormItem>
+																)}
+															/>
+														</div>
+													</div>
+												</Card>
+											))}
+										</div>
+									</div>
 
 									{/* Other Product Details */}
 									<div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>

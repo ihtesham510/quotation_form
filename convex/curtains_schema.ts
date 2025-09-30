@@ -96,6 +96,29 @@ export const productSchema = {
 			}),
 		),
 	),
+	addOns: v.optional(
+		v.array(
+			v.object({
+				name: v.string(),
+				description: v.optional(v.string()),
+				price: v.number(),
+				priceType: v.union(v.literal('fixed'), v.literal('multiplyer'), v.literal('sqm'), v.literal('linear_meter')),
+				dependencies: v.optional(
+					v.array(
+						v.object({
+							minHeight: v.optional(v.number()),
+							minWidth: v.optional(v.number()),
+							maxHeight: v.optional(v.number()),
+							maxWidth: v.optional(v.number()),
+							price: v.number(),
+						}),
+					),
+				),
+				required: v.boolean(),
+				defaultSelected: v.boolean(),
+			}),
+		),
+	),
 }
 
 export const categorySchema = {
