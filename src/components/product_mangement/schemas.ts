@@ -31,22 +31,21 @@ export const productSchema = z
 					name: z.string(),
 					description: z.string(),
 					price: z.number(),
-					priceType: z.enum(['fixed', 'multiplyer', 'sqm', 'linear_meter'], {
+					priceType: z.enum(['fixed', 'multiplyer', 'percentage'], {
 						required_error: 'Price Type is Required',
 					}),
 					dependencies: z.optional(
 						z.array(
 							z.object({
-								minHeight: z.optional(z.number()),
-								minWidth: z.optional(z.number()),
-								maxHeight: z.optional(z.number()),
-								maxWidth: z.optional(z.number()),
+								height: z.number(),
+								width: z.number(),
 								price: z.number(),
 							}),
 						),
 					),
 					required: z.boolean(),
 					defaultSelected: z.boolean(),
+					hide: z.boolean(),
 				}),
 			),
 		),
@@ -57,21 +56,6 @@ export const productSchema = z
 				code: z.ZodIssueCode.custom,
 				message: 'Base Price must be greater than Zero',
 				path: ['basePrice'],
-			})
-		}
-		if (addOns) {
-			addOns.forEach((addOn, addOnIndex) => {
-				if (addOn.dependencies) {
-					addOn.dependencies.forEach((dep, depIndex) => {
-						if (!dep.maxWidth && !dep.maxHeight && !dep.minWidth && !dep.minHeight) {
-							ctx.addIssue({
-								code: z.ZodIssueCode.custom,
-								message: 'At least one factor (minHeight, minWidth, maxHeight, or maxWidth) is required',
-								path: ['addOns', addOnIndex, 'dependencies', depIndex],
-							})
-						}
-					})
-				}
 			})
 		}
 	})

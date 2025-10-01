@@ -1,6 +1,48 @@
 import type { QuoteProduct, AddOn, CustomService, ProductDatabase, QuoteData, Product } from './types'
 
 /**
+ * Calculates the add-ons price for a specific product based on required add-ons.
+ * Handles percentage, multiplyer, and fixed price types.
+ * For products with dependencies, finds matching dimension range for specific pricing.
+ */
+const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, basePrice: number): number => {
+	const addOns = productInfo.addOns
+	if (!addOns || addOns.length === 0) return 0
+
+	let total = 0
+
+	for (const addOn of addOns) {
+		if (!addOn.required && !product.selectedAddOns?.includes(addOn.name)) continue
+
+		let addOnPrice = addOn.price
+
+		if (addOn.dependencies && addOn.dependencies.length > 0) {
+			const matchingDependency = addOn.dependencies.find(
+				dep => product.width === dep.width && product.height === dep.height,
+			)
+
+			if (matchingDependency) {
+				addOnPrice = matchingDependency.price
+			}
+		}
+
+		switch (addOn.priceType) {
+			case 'percentage':
+				total += basePrice * (addOnPrice / 100)
+				break
+			case 'multiplyer':
+				total += addOnPrice * basePrice
+				break
+			case 'fixed':
+				total += addOnPrice
+				break
+		}
+	}
+
+	return total
+}
+
+/**
  * Finds the exact matching price from the price matrix based on product dimensions.
  * Returns the price from the matrix entry that exactly matches the product's width and height.
  * Returns 0 if no exact match is found, as matrix pricing requires exact dimensional matches.
@@ -81,7 +123,7 @@ export const calculateProductOriginalBasePrice = (product: QuoteProduct, product
 }
 
 /**
- * Calculates the total base price of a product before markup or GST.
+ * Calculates the total base price of a product before markup or GST, including required add-ons.
  * For invalid matrix dimensions, returns 0 to prevent incorrect calculations.
  * If the product is priced by area (sqm), it uses the greater of the actual area or the minimum quantity.
  * If the product uses matrix pricing, it uses the matrix price directly with quantity.
@@ -91,7 +133,6 @@ export const calculateProductBaseTotal = (product: QuoteProduct, productDatabase
 	const productInfo = productDatabase.products.find(p => p._id === product.productId)
 	if (!productInfo) return 0
 
-	// Check if product pricing is valid (especially important for matrix products)
 	if (!isProductPricingValid(product, productDatabase)) {
 		return 0
 	}
@@ -100,25 +141,36 @@ export const calculateProductBaseTotal = (product: QuoteProduct, productDatabase
 	if (originalPrice <= 0) return 0
 
 	let baseTotal = 0
+
 	if (productInfo.priceType === 'sqm') {
 		const sqm = product.width * product.height
 		const minSqm = productInfo.minimumQty || 0
 		const billableSqm = Math.max(sqm, minSqm)
 		baseTotal = billableSqm * originalPrice * product.quantity
+
+		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableSqm * originalPrice)
+		baseTotal += addOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'matrix') {
-		// Matrix pricing uses the exact price from the matrix
 		baseTotal = originalPrice * product.quantity
+		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalPrice)
+		baseTotal += addOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'linear_meter') {
 		const linearMeters = product.width
 		const minLinearMeters = productInfo.minimumQty || 0
 		const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
 		baseTotal = billableLinearMeters * originalPrice * product.quantity
+
+		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableLinearMeters * originalPrice)
+		baseTotal += addOnsPerUnit * product.quantity
 	} else {
-		// Per-each pricing
 		const minQty = productInfo.minimumQty || 0
 		const billableQty = Math.max(product.quantity, minQty)
 		baseTotal = originalPrice * billableQty
+
+		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalPrice)
+		baseTotal += addOnsPerUnit * billableQty
 	}
+
 	return baseTotal
 }
 
@@ -148,12 +200,12 @@ export const calculateCustomServiceBaseTotal = (service: CustomService): number 
 
 /**
  * Calculates the subtotal of all items before applying any markup, GST, or discounts.
- * Includes products, add-ons, and custom services.
+ * Includes products (with their required add-ons), add-ons, and custom services.
  * Only includes products with valid pricing.
  */
 export const calculateSubtotalBeforeAll = (quoteData: QuoteData, productDatabase: ProductDatabase): number => {
 	const productsTotal = quoteData.products.reduce((total, product) => {
-		// Only include products with valid pricing
+		// Only include products with valid pricing (includes required add-ons)
 		if (isProductPricingValid(product, productDatabase)) {
 			return total + calculateProductBaseTotal(product, productDatabase)
 		}
@@ -199,6 +251,7 @@ export const calculateProductEffectiveBasePrice = (
 /**
  * Calculates the total cost of a product after applying markup but before GST.
  * Handles area-based, matrix-based, linear_meter-based, and quantity-based pricing.
+ * Includes required add-ons with markup applied.
  * Returns 0 for products with invalid pricing.
  */
 export const calculateProductTotalAfterMarkup = (
@@ -213,28 +266,87 @@ export const calculateProductTotalAfterMarkup = (
 	if (effectivePrice <= 0) return 0
 
 	let total = 0
+
 	if (productInfo.priceType === 'sqm') {
 		const sqm = product.width * product.height
 		const minSqm = productInfo.minimumQty || 0
 		const billableSqm = Math.max(sqm, minSqm)
 		total = billableSqm * effectivePrice * product.quantity
+
+		// Add required add-ons with markup applied
+		const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
+		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableSqm * originalPrice)
+		let effectiveAddOnsPerUnit = baseAddOnsPerUnit
+
+		if (quoteData.markupEnabled && baseAddOnsPerUnit > 0) {
+			if (quoteData.markupType === 'percentage') {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit * (1 + quoteData.markupValue / 100)
+			} else {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit + quoteData.markupValue
+			}
+		}
+		total += effectiveAddOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'matrix') {
 		total = effectivePrice * product.quantity
+
+		// Add required add-ons with markup applied
+		const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
+		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalPrice)
+		let effectiveAddOnsPerUnit = baseAddOnsPerUnit
+
+		if (quoteData.markupEnabled && baseAddOnsPerUnit > 0) {
+			if (quoteData.markupType === 'percentage') {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit * (1 + quoteData.markupValue / 100)
+			} else {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit + quoteData.markupValue
+			}
+		}
+		total += effectiveAddOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'linear_meter') {
 		const linearMeters = product.width
 		const minLinearMeters = productInfo.minimumQty || 0
 		const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
 		total = billableLinearMeters * effectivePrice * product.quantity
+
+		// Add required add-ons with markup applied
+		const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
+		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableLinearMeters * originalPrice)
+		let effectiveAddOnsPerUnit = baseAddOnsPerUnit
+
+		if (quoteData.markupEnabled && baseAddOnsPerUnit > 0) {
+			if (quoteData.markupType === 'percentage') {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit * (1 + quoteData.markupValue / 100)
+			} else {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit + quoteData.markupValue
+			}
+		}
+		total += effectiveAddOnsPerUnit * product.quantity
 	} else {
 		const minQty = productInfo.minimumQty || 0
 		const billableQty = Math.max(product.quantity, minQty)
 		total = effectivePrice * billableQty
+
+		// Add required add-ons with markup applied
+		const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
+		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalPrice)
+		let effectiveAddOnsPerUnit = baseAddOnsPerUnit
+
+		if (quoteData.markupEnabled && baseAddOnsPerUnit > 0) {
+			if (quoteData.markupType === 'percentage') {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit * (1 + quoteData.markupValue / 100)
+			} else {
+				effectiveAddOnsPerUnit = baseAddOnsPerUnit + quoteData.markupValue
+			}
+		}
+		total += effectiveAddOnsPerUnit * billableQty
 	}
+
 	return total
 }
 
 /**
  * Calculates the final total price for a product after applying markup and GST.
+ * Includes required add-ons in the calculation.
  * Returns 0 for products with invalid pricing.
  */
 export const calculateProductTotal = (
@@ -257,6 +369,7 @@ export const calculateProductTotal = (
 
 /**
  * Calculates the GST amount for a product based on its total price after markup.
+ * Includes required add-ons in the calculation.
  * Returns 0 for products with invalid pricing.
  */
 export const calculateProductGST = (
@@ -312,7 +425,7 @@ export const calculateCustomServiceGST = (service: CustomService, gstEnabled = f
 }
 
 /**
- * Calculates the total markup added to all products in the quote.
+ * Calculates the total markup added to all products (including their required add-ons) in the quote.
  * This is the total extra amount charged due to markup (either percentage or fixed).
  * Only includes products with valid pricing.
  */
@@ -322,33 +435,70 @@ export const calculateTotalMarkup = (quoteData: QuoteData, productDatabase: Prod
 	let totalMarkup = 0
 	quoteData.products.forEach(product => {
 		if (!isProductPricingValid(product, productDatabase)) {
-			return // Skip products with invalid pricing
+			return
 		}
-
-		const originalBasePrice = calculateProductOriginalBasePrice(product, productDatabase)
-		const effectivePrice = calculateProductEffectiveBasePrice(product, quoteData, productDatabase)
-
-		const priceDifferencePerUnit = effectivePrice - originalBasePrice
 
 		const productInfo = productDatabase.products.find(p => p._id === product.productId)
 		if (!productInfo) return
+
+		const originalBasePrice = calculateProductOriginalBasePrice(product, productDatabase)
+		const effectivePrice = calculateProductEffectiveBasePrice(product, quoteData, productDatabase)
+		const priceDifferencePerUnit = effectivePrice - originalBasePrice
 
 		if (productInfo.priceType === 'sqm') {
 			const sqm = product.width * product.height
 			const minSqm = productInfo.minimumQty || 0
 			const billableSqm = Math.max(sqm, minSqm)
 			totalMarkup += priceDifferencePerUnit * billableSqm * product.quantity
+
+			const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableSqm * originalBasePrice)
+			let addOnMarkup = 0
+			if (quoteData.markupType === 'percentage') {
+				addOnMarkup = baseAddOnsPerUnit * (quoteData.markupValue / 100)
+			} else {
+				addOnMarkup = quoteData.markupValue
+			}
+			totalMarkup += addOnMarkup * product.quantity
 		} else if (productInfo.priceType === 'matrix') {
 			totalMarkup += priceDifferencePerUnit * product.quantity
+
+			const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalBasePrice)
+			let addOnMarkup = 0
+			if (quoteData.markupType === 'percentage') {
+				addOnMarkup = baseAddOnsPerUnit * (quoteData.markupValue / 100)
+			} else {
+				addOnMarkup = quoteData.markupValue
+			}
+			totalMarkup += addOnMarkup * product.quantity
 		} else if (productInfo.priceType === 'linear_meter') {
 			const linearMeters = product.width
 			const minLinearMeters = productInfo.minimumQty || 0
 			const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
 			totalMarkup += priceDifferencePerUnit * billableLinearMeters * product.quantity
+
+			// Add markup on required add-ons
+			const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableLinearMeters * originalBasePrice)
+			let addOnMarkup = 0
+			if (quoteData.markupType === 'percentage') {
+				addOnMarkup = baseAddOnsPerUnit * (quoteData.markupValue / 100)
+			} else {
+				addOnMarkup = quoteData.markupValue
+			}
+			totalMarkup += addOnMarkup * product.quantity
 		} else {
 			const minQty = productInfo.minimumQty || 0
 			const billableQty = Math.max(product.quantity, minQty)
 			totalMarkup += priceDifferencePerUnit * billableQty
+
+			// Add markup on required add-ons
+			const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalBasePrice)
+			let addOnMarkup = 0
+			if (quoteData.markupType === 'percentage') {
+				addOnMarkup = baseAddOnsPerUnit * (quoteData.markupValue / 100)
+			} else {
+				addOnMarkup = quoteData.markupValue
+			}
+			totalMarkup += addOnMarkup * billableQty
 		}
 	})
 	return totalMarkup
@@ -356,6 +506,7 @@ export const calculateTotalMarkup = (quoteData: QuoteData, productDatabase: Prod
 
 /**
  * Calculates the subtotal of all items after applying markup but before GST and discount.
+ * Includes products (with their required add-ons), add-ons, and custom services.
  * Only includes products with valid pricing.
  */
 export const calculateSubtotalAfterMarkup = (quoteData: QuoteData, productDatabase: ProductDatabase): number => {
@@ -376,7 +527,7 @@ export const calculateSubtotalAfterMarkup = (quoteData: QuoteData, productDataba
 }
 
 /**
- * Calculates the total GST for all products, add-ons, and services.
+ * Calculates the total GST for all products (including their required add-ons), add-ons, and services.
  * Only includes products with valid pricing.
  */
 export const calculateTotalGST = (quoteData: QuoteData, productDatabase: ProductDatabase): number => {
@@ -417,6 +568,7 @@ export const calculateDiscount = (quoteData: QuoteData, productDatabase: Product
 
 /**
  * Calculates the grand total of the quote after applying markup, GST, and discount.
+ * Includes all products with their required add-ons.
  */
 export const calculateTotal = (quoteData: QuoteData, productDatabase: ProductDatabase): number => {
 	const subtotalWithMarkupAndGST =

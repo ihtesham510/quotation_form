@@ -1,4 +1,5 @@
 import type React from 'react'
+import { Switch } from '@/components/ui/switch'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -64,6 +65,7 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			installation: false,
 			specialFeatures: '',
 			label: `Product ${quoteData.products.length + 1}`,
+			selectedAddOns: [],
 		}
 
 		setQuoteData(prev => ({
@@ -72,7 +74,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 		}))
 		setProductUnits(prev => ({ ...prev, [newProduct.id]: 'm' }))
 
-		// Validate matrix dimensions for the new product
 		if (firstProduct.priceType === 'matrix') {
 			validateMatrixDimensions(newProduct.id, defaultDimensions.width || 0, defaultDimensions.height || 0, firstProduct)
 		}
@@ -89,7 +90,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			return true
 		}
 
-		// If no price matrix exists, show error
 		if (!productInfo.priceMatrix || productInfo.priceMatrix.length === 0) {
 			setMatrixValidation(prev => ({
 				...prev,
@@ -101,7 +101,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			return false
 		}
 
-		// Check if exact dimensions exist in matrix
 		const exactMatch = productInfo.priceMatrix.find((matrix: any) => matrix.width === width && matrix.height === height)
 
 		if (exactMatch) {
@@ -130,7 +129,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 	}
 
 	const updateProduct = (productId: string, updates: Partial<QuoteProduct>) => {
-		// Handle product change - reset dimensions to matrix defaults
 		if (updates.productId) {
 			const newProductInfo = productDatabase.products.find(p => p._id === updates.productId)
 			if (newProductInfo?.priceType === 'matrix') {
@@ -145,7 +143,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			products: prev.products.map(product => (product.id === productId ? { ...product, ...updates } : product)),
 		}))
 
-		// Validate matrix dimensions after update
 		const currentProduct = quoteData.products.find(p => p.id === productId)
 		if (currentProduct) {
 			const productInfo = productDatabase.products.find(p => p._id === (updates.productId || currentProduct.productId))
@@ -514,6 +511,81 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 								</Alert>
 							)}
 
+							{/* Optional Add-ons Section - FIXED VERSION */}
+							{productInfo?.addOns && productInfo.addOns.some(addon => !addon.hide) && (
+								<div className='space-y-3'>
+									<Label className='text-base font-semibold'>Optional Add-ons</Label>
+									<div className='space-y-2 border rounded-md p-4 bg-muted/30'>
+										{productInfo.addOns
+											.filter(addon => !addon.required)
+											.map(addon => {
+												const currentProduct = quoteData.products.find(p => p.id === product.id)
+												const isSelected = currentProduct?.selectedAddOns?.includes(addon.name) ?? false
+												let displayPrice = addon.price
+												if (addon.dependencies && addon.dependencies.length > 0) {
+													const matchingDep = addon.dependencies.find(
+														dep => product.width === dep.width && product.height === dep.height,
+													)
+													if (matchingDep) displayPrice = matchingDep.price
+												}
+
+												const priceDisplay =
+													addon.priceType === 'percentage'
+														? `+${displayPrice}%`
+														: addon.priceType === 'multiplyer'
+															? `×${displayPrice}`
+															: `+$${displayPrice.toFixed(2)}`
+
+												return (
+													<div
+														key={addon.name}
+														className='flex items-center justify-between p-3 rounded-md hover:bg-background transition-colors'
+													>
+														<div className='flex-1 mr-4'>
+															<Label
+																htmlFor={`addon-${product.id}-${addon.name}`}
+																className='cursor-pointer font-medium'
+															>
+																{addon.name}
+															</Label>
+															{addon.description && (
+																<p className='text-sm text-muted-foreground mt-1'>{addon.description}</p>
+															)}
+															<p className='text-sm font-semibold text-primary mt-1'>{priceDisplay}</p>
+														</div>
+														{addon.required ? (
+															<p className='font-bold text-xs text-primary opacity-75'>This item is required</p>
+														) : (
+															<Switch
+																id={`addon-${product.id}-${addon.name}`}
+																checked={isSelected}
+																onCheckedChange={checked => {
+																	setQuoteData(prev => ({
+																		...prev,
+																		products: prev.products.map(p => {
+																			if (p.id === product.id) {
+																				const currentSelected = p.selectedAddOns || []
+																				const newSelected = checked
+																					? [...currentSelected, addon.name]
+																					: currentSelected.filter(name => name !== addon.name)
+																				return {
+																					...p,
+																					selectedAddOns: newSelected,
+																				}
+																			}
+																			return p
+																		}),
+																	}))
+																}}
+															/>
+														)}
+													</div>
+												)
+											})}
+									</div>
+								</div>
+							)}
+
 							{/* Product Details */}
 							<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
 								<div className='space-y-2'>
@@ -547,7 +619,11 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 								<Textarea
 									id={`notes-${product.id}`}
 									value={product.specialFeatures}
-									onChange={e => updateProduct(product.id, { specialFeatures: e.target.value })}
+									onChange={e =>
+										updateProduct(product.id, {
+											specialFeatures: e.target.value,
+										})
+									}
 									placeholder='Any special requirements or notes...'
 								/>
 							</div>
@@ -557,7 +633,11 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 								<Checkbox
 									id={`installation-${product.id}`}
 									checked={product.installation}
-									onCheckedChange={checked => updateProduct(product.id, { installation: checked as boolean })}
+									onCheckedChange={checked =>
+										updateProduct(product.id, {
+											installation: checked as boolean,
+										})
+									}
 								/>
 								<Label htmlFor={`installation-${product.id}`}>Requires Installation</Label>
 							</div>

@@ -1,4 +1,4 @@
-import { useForm, useFieldArray } from 'react-hook-form'
+import { useForm, useFieldArray, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
@@ -27,18 +27,16 @@ interface ProductFormSheetProps {
 	defaultValues?: Product
 }
 
-function DependenciesSection({ addOnIndex, form }: { addOnIndex: number; form: any }) {
+function DependenciesSection({ addOnIndex, control }: { addOnIndex: number; control: Control<ProductFormValues> }) {
 	const { fields, append, remove } = useFieldArray({
-		control: form.control,
+		control,
 		name: `addOns.${addOnIndex}.dependencies`,
 	})
 
 	const addDependency = () => {
 		append({
-			minHeight: undefined,
-			minWidth: undefined,
-			maxHeight: undefined,
-			maxWidth: undefined,
+			height: 0,
+			width: 0,
 			price: 0,
 		})
 	}
@@ -76,8 +74,8 @@ function DependenciesSection({ addOnIndex, form }: { addOnIndex: number; form: a
 
 								<div className='grid grid-cols-2 gap-2'>
 									<FormField
-										control={form.control}
-										name={`addOns.${addOnIndex}.dependencies.${depIndex}.minWidth`}
+										control={control}
+										name={`addOns.${addOnIndex}.dependencies.${depIndex}.width`}
 										render={({ field }) => (
 											<FormItem>
 												<FormLabel className='text-xs'>Min Width</FormLabel>
@@ -99,31 +97,8 @@ function DependenciesSection({ addOnIndex, form }: { addOnIndex: number; form: a
 									/>
 
 									<FormField
-										control={form.control}
-										name={`addOns.${addOnIndex}.dependencies.${depIndex}.maxWidth`}
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel className='text-xs'>Max Width</FormLabel>
-												<FormControl>
-													<Input
-														type='number'
-														step='0.01'
-														placeholder='Optional'
-														{...field}
-														value={field.value ?? ''}
-														onChange={e =>
-															field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
-														}
-													/>
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-
-									<FormField
-										control={form.control}
-										name={`addOns.${addOnIndex}.dependencies.${depIndex}.minHeight`}
+										control={control}
+										name={`addOns.${addOnIndex}.dependencies.${depIndex}.height`}
 										render={({ field }) => (
 											<FormItem>
 												<FormLabel className='text-xs'>Min Height</FormLabel>
@@ -143,33 +118,10 @@ function DependenciesSection({ addOnIndex, form }: { addOnIndex: number; form: a
 											</FormItem>
 										)}
 									/>
-
-									<FormField
-										control={form.control}
-										name={`addOns.${addOnIndex}.dependencies.${depIndex}.maxHeight`}
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel className='text-xs'>Max Height</FormLabel>
-												<FormControl>
-													<Input
-														type='number'
-														step='0.01'
-														placeholder='Optional'
-														{...field}
-														value={field.value ?? ''}
-														onChange={e =>
-															field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
-														}
-													/>
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
 								</div>
 
 								<FormField
-									control={form.control}
+									control={control}
 									name={`addOns.${addOnIndex}.dependencies.${depIndex}.price`}
 									render={({ field }) => (
 										<FormItem>
@@ -329,8 +281,9 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 			price: 0,
 			priceType: 'fixed',
 			required: false,
-			defaultSelected: false,
 			dependencies: [],
+			defaultSelected: false,
+			hide: false,
 		})
 	}
 
@@ -349,7 +302,7 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 
 	return (
 		<Sheet open={open} onOpenChange={handleOpenChange}>
-			<SheetContent className='w-full sm:max-w-[640px] flex flex-col h-full'>
+			<SheetContent className='w-full sm:max-w-[840px] flex flex-col h-full'>
 				<SheetHeader className='flex-shrink-0 px-6 pt-6'>
 					<SheetTitle>{isEditing ? 'Edit Product' : 'Add Product'}</SheetTitle>
 					<SheetDescription>
@@ -683,9 +636,8 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 																			</FormControl>
 																			<SelectContent>
 																				<SelectItem value='fixed'>Fixed Price</SelectItem>
-																				<SelectItem value='multiplyer'>Multiplier (x base price)</SelectItem>
-																				<SelectItem value='sqm'>Per SQM</SelectItem>
-																				<SelectItem value='linear_meter'>Per Linear Meter</SelectItem>
+																				<SelectItem value='multiplier'>Multiplier</SelectItem>
+																				<SelectItem value='percentage'>Percentage</SelectItem>
 																			</SelectContent>
 																		</Select>
 																		<FormMessage />
@@ -711,9 +663,14 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 																</FormItem>
 															)}
 														/>
+														<Alert variant='warn'>
+															<Info className='h-4 w-4' />
+															<AlertDescription>
+																If you want the price to apply overall then don't define any dependencies / rule.
+															</AlertDescription>
+														</Alert>
 
-														{/* Dependencies Section */}
-														<DependenciesSection addOnIndex={index} form={form} />
+														<DependenciesSection addOnIndex={index} control={form.control} />
 
 														{/* Show price field only if no dependencies */}
 														{(!form.watch(`addOns.${index}.dependencies`) ||
@@ -753,7 +710,6 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 																	</FormItem>
 																)}
 															/>
-
 															<FormField
 																control={form.control}
 																name={`addOns.${index}.defaultSelected`}
@@ -765,6 +721,18 @@ export function ProductFormSheet({ open, onOpenChange, onSave, categories, defau
 																		<FormLabel className='text-xs font-normal cursor-pointer'>
 																			Default Selected
 																		</FormLabel>
+																	</FormItem>
+																)}
+															/>
+															<FormField
+																control={form.control}
+																name={`addOns.${index}.hide`}
+																render={({ field }) => (
+																	<FormItem className='flex items-center space-x-2 space-y-0'>
+																		<FormControl>
+																			<Checkbox checked={field.value} onCheckedChange={field.onChange} />
+																		</FormControl>
+																		<FormLabel className='text-xs font-normal cursor-pointer'>Hide</FormLabel>
 																	</FormItem>
 																)}
 															/>

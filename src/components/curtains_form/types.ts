@@ -21,6 +21,7 @@ export interface QuoteProduct {
 	controlType: string
 	installation: boolean
 	specialFeatures: string
+	selectedAddOns?: string[]
 }
 
 export interface AddOn {
