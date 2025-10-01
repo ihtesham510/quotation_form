@@ -41,12 +41,7 @@ export function ImportExportControls({ data, onImport, onExport }: ImportExportC
 				const rawData = JSON.parse(e.target?.result as string)
 				const parseResult = MaterialsDataSchema.safeParse(rawData)
 				if (!parseResult.success) {
-					const errorMessages = parseResult.error.errors.map(err => {
-						const path = err.path.length > 0 ? `${err.path.join('.')}` : 'root'
-						return `${path}: ${err.message}`
-					})
-					const detailedError = errorMessages.join('\n• ')
-					toast.error(`Import failed - Data validation errors:\n• ${detailedError}`)
+					toast.error(`Import failed - Data validation errors:\n• ${parseResult.error.message}`)
 					return
 				}
 				const isValid = validateRelations(parseResult.data)

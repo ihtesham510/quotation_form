@@ -36,7 +36,7 @@ export function CategoriesTable({ categories, products, onAddCategory }: Categor
 			await updateCategoryMutation({
 				userId: user!._id,
 				categoryId: id,
-				name: data.title,
+				name: data.name,
 				description: data.description,
 			})
 

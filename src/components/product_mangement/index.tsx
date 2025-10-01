@@ -30,7 +30,7 @@ export function ProductCategoryManager({
 		try {
 			await addCategoryMutation({
 				userId: user!._id,
-				name: data.title,
+				name: data.name,
 				description: data.description,
 			})
 			toast.success('Category added Successfully')

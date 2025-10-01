@@ -21,7 +21,7 @@ export function CategoryFormSheet({ open, onOpenChange, onSave, defaultValues }:
 	const form = useForm<CategoryFormValues>({
 		resolver: zodResolver(categorySchema),
 		defaultValues: {
-			title: defaultValues?.name || '',
+			name: defaultValues?.name || '',
 			description: defaultValues?.description || '',
 		},
 	})
@@ -56,10 +56,10 @@ export function CategoryFormSheet({ open, onOpenChange, onSave, defaultValues }:
 								<div className='space-y-6'>
 									<FormField
 										control={form.control}
-										name='title'
+										name='name'
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Title</FormLabel>
+												<FormLabel>Name</FormLabel>
 												<FormControl>
 													<Input placeholder='Enter category title' {...field} />
 												</FormControl>

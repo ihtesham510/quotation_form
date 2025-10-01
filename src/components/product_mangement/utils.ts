@@ -1,24 +1,12 @@
 import { z } from 'zod'
 import type { Category, Product } from './types'
+import * as schema from './schemas'
 
-const categorySchema = z.object({
-	_id: z.string(), // Expect string IDs from imported data
-	name: z.string(),
-	description: z.string(),
+const categorySchema = schema.categorySchema.safeExtend({ _id: z.string() })
+const productSchema = schema.productSchema.safeExtend({
+	_id: z.string(),
 })
 
-const productSchema = z.object({
-	_id: z.string(), // Expect string IDs from imported data
-	categoryId: z.string(), // Expect string IDs from imported data
-	name: z.string(),
-	priceType: z.enum(['sqm', 'each']),
-	basePrice: z.number(),
-	minimumQty: z.number(),
-	leadTime: z.string(),
-	specialConditions: z.string().optional(),
-})
-
-// Define a schema for the imported data structure
 const importedDataSchema = z.object({
 	categories: z.array(categorySchema),
 	products: z.array(productSchema),
@@ -45,7 +33,7 @@ export function validateImportDataSchema(data: any): string | null {
 		return null // No schema errors
 	} catch (error) {
 		if (error instanceof z.ZodError) {
-			return `Schema validation failed: ${error.errors.map(e => e.message).join('; ')}`
+			return `Schema validation failed: ${error}`
 		}
 		return `Invalid data format: ${error instanceof Error ? error.message : String(error)}`
 	}
