@@ -21,7 +21,10 @@ export interface QuoteProduct {
 	controlType: string
 	installation: boolean
 	specialFeatures: string
-	selectedAddOns?: string[]
+	selectedAddOns?: {
+		name: string
+		price: number
+	}[]
 }
 
 export interface AddOn {
@@ -103,6 +106,10 @@ export interface SelfContainedQuoteData {
 		priceType: 'sqm' | 'each' | 'matrix' | 'linear_meter'
 		basePrice: number
 		effectivePrice: number
+		addOn?: {
+			name: string
+			price: number
+		}[]
 		width: number
 		height: number
 		quantity: number

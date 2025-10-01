@@ -19,6 +19,14 @@ export const productItemSchema = v.object({
 	width: v.number(),
 	height: v.number(),
 	quantity: v.number(),
+	addOn: v.optional(
+		v.array(
+			v.object({
+				name: v.string(),
+				price: v.number(),
+			}),
+		),
+	),
 	color: v.string(),
 	controlType: v.string(),
 	installation: v.boolean(),

@@ -12,7 +12,8 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 	let total = 0
 
 	for (const addOn of addOns) {
-		if (!addOn.required && !product.selectedAddOns?.includes(addOn.name)) continue
+		const haveSelectedAddOn = !!product.selectedAddOns?.find(addon => addon.name === addOn.name)
+		if (!haveSelectedAddOn) continue
 
 		let addOnPrice = addOn.price
 

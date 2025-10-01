@@ -80,6 +80,10 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 					height: product.height,
 					quantity: product.quantity,
 					color: product.color,
+					addOn: product.selectedAddOns?.map(addOn => ({
+						name: addOn.name,
+						price: addOn.price,
+					})),
 					controlType: product.controlType,
 					installation: product.installation,
 					specialFeatures: product.specialFeatures,
@@ -154,8 +158,8 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 					<AlertDescription>
 						<div className='space-y-2'>
 							<p className='font-medium'>
-								{invalidProducts.length} product{invalidProducts.length !== 1 ? 's' : ''} cannot be priced and will be
-								excluded from the quote:
+								{invalidProducts.length} product
+								{invalidProducts.length !== 1 ? 's' : ''} cannot be priced and will be excluded from the quote:
 							</p>
 							<ul className='list-disc list-inside space-y-1'>
 								{invalidProducts.map(product => (
@@ -273,12 +277,14 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 												)}
 												{productInfo?.priceType === 'linear_meter' && (
 													<p>
-														Linear Meters: {product.width}m (${originalPrice.toFixed(2)}/m)
+														Linear Meters: {product.width}m ($
+														{originalPrice.toFixed(2)}/m)
 													</p>
 												)}
 												{productInfo?.priceType === 'matrix' && (
 													<p>
-														Size: {product.width}m × {product.height}m (${originalPrice.toFixed(2)})
+														Size: {product.width}m × {product.height}m ($
+														{originalPrice.toFixed(2)})
 													</p>
 												)}
 												{productInfo?.priceType === 'each' && <p>Unit Price: ${originalPrice.toFixed(2)} each</p>}
@@ -292,6 +298,25 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 												{product.installation && <p>Installation: Included</p>}
 											</div>
 										</div>
+										{product.specialFeatures && (
+											<div className='mt-2 p-2 bg-muted rounded text-sm'>
+												<strong>Special Features:</strong> {product.specialFeatures}
+											</div>
+										)}
+
+										{/* Add this new section */}
+										{product.selectedAddOns && product.selectedAddOns.length > 0 && (
+											<div className='mt-2 px-6 p-4 bg-muted rounded text-sm'>
+												<strong>Optional Add-ons:</strong>
+												<ul className='list-disc list-inside mt-1'>
+													{product.selectedAddOns.map((addon, idx) => (
+														<li key={idx}>
+															{addon.name} (+${addon.price.toFixed(2)})
+														</li>
+													))}
+												</ul>
+											</div>
+										)}
 
 										{product.specialFeatures && (
 											<div className='mt-2 p-2 bg-muted rounded text-sm'>
@@ -378,7 +403,8 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 							<div className='flex justify-between text-muted-foreground'>
 								<span>
 									Markup (
-									{quoteData.markupType === 'percentage' ? `${quoteData.markupValue}%` : `$${quoteData.markupValue}`}):
+									{quoteData.markupType === 'percentage' ? `${quoteData.markupValue}%` : `$${quoteData.markupValue}`}
+									):
 								</span>
 								<span>+${selfContainedData.pricing.totalMarkup.toFixed(2)}</span>
 							</div>

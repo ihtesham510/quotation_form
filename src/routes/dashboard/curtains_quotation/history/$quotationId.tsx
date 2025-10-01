@@ -186,6 +186,18 @@ function QuotationDetails({
 													{p.specialFeatures && (
 														<div className='text-xs text-muted-foreground'>{p.specialFeatures}</div>
 													)}
+													{p.addOn && p.addOn.length > 0 && (
+														<div className='text-xs mt-1 text-blue-600'>
+															<strong>Add-ons:</strong>
+															<ul className='list-disc list-inside'>
+																{p.addOn.map((addon, idx) => (
+																	<li key={idx}>
+																		{addon.name} (+${addon.price.toFixed(2)})
+																	</li>
+																))}
+															</ul>
+														</div>
+													)}
 													<div className='text-xs'>{p.installation ? 'Installation included' : 'No installation'}</div>
 												</TableCell>
 												<TableCell>
@@ -220,6 +232,11 @@ function QuotationDetails({
 											{p.color} • {p.controlType} • GST {formatCurrency(p.gstAmount)}
 										</div>
 										{p.specialFeatures && <div className='text-xs text-muted-foreground'>{p.specialFeatures}</div>}
+										{p.addOn && p.addOn.length > 0 && (
+											<div className='text-xs mt-1 text-blue-600'>
+												<strong>Add-ons:</strong> {p.addOn.map(a => `${a.name} (+$${a.price.toFixed(2)})`).join(', ')}
+											</div>
+										)}
 									</div>
 								))}
 							</div>

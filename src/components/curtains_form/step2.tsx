@@ -81,7 +81,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 
 	const validateMatrixDimensions = (productId: string, width: number, height: number, productInfo: any): boolean => {
 		if (!productInfo || productInfo.priceType !== 'matrix') {
-			// Clear validation for non-matrix products
 			setMatrixValidation(prev => {
 				const newValidation = { ...prev }
 				delete newValidation[productId]
@@ -520,9 +519,13 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 											.filter(addon => !addon.required)
 											.map(addon => {
 												const currentProduct = quoteData.products.find(p => p.id === product.id)
-												const isSelected = currentProduct?.selectedAddOns?.includes(addon.name) ?? false
+												const selectedAddon = currentProduct?.selectedAddOns?.find(a => a.name === addon.name)
+												const isSelected = !!selectedAddon
+
 												let displayPrice = addon.price
-												if (addon.dependencies && addon.dependencies.length > 0) {
+												if (selectedAddon) {
+													displayPrice = selectedAddon.price
+												} else if (addon.dependencies && addon.dependencies.length > 0) {
 													const matchingDep = addon.dependencies.find(
 														dep => product.width === dep.width && product.height === dep.height,
 													)
@@ -553,32 +556,50 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 															)}
 															<p className='text-sm font-semibold text-primary mt-1'>{priceDisplay}</p>
 														</div>
-														{addon.required ? (
-															<p className='font-bold text-xs text-primary opacity-75'>This item is required</p>
-														) : (
-															<Switch
-																id={`addon-${product.id}-${addon.name}`}
-																checked={isSelected}
-																onCheckedChange={checked => {
-																	setQuoteData(prev => ({
-																		...prev,
-																		products: prev.products.map(p => {
-																			if (p.id === product.id) {
-																				const currentSelected = p.selectedAddOns || []
-																				const newSelected = checked
-																					? [...currentSelected, addon.name]
-																					: currentSelected.filter(name => name !== addon.name)
+
+														<Switch
+															id={`addon-${product.id}-${addon.name}`}
+															checked={isSelected}
+															onCheckedChange={checked => {
+																setQuoteData(prev => ({
+																	...prev,
+																	products: prev.products.map(p => {
+																		if (p.id === product.id) {
+																			const currentSelected = p.selectedAddOns || []
+																			if (checked) {
+																				let calculatedPrice = addon.price
+																				if (addon.dependencies && addon.dependencies.length > 0) {
+																					const matchingDep = addon.dependencies.find(
+																						dep => p.width === dep.width && p.height === dep.height,
+																					)
+																					if (matchingDep) {
+																						calculatedPrice = matchingDep.price
+																					}
+																				}
+																				const newSelected = [
+																					...currentSelected,
+																					{
+																						name: addon.name,
+																						price: calculatedPrice,
+																					},
+																				]
+																				return {
+																					...p,
+																					selectedAddOns: newSelected,
+																				}
+																			} else {
+																				const newSelected = currentSelected.filter(a => a.name !== addon.name)
 																				return {
 																					...p,
 																					selectedAddOns: newSelected,
 																				}
 																			}
-																			return p
-																		}),
-																	}))
-																}}
-															/>
-														)}
+																		}
+																		return p
+																	}),
+																}))
+															}}
+														/>
 													</div>
 												)
 											})}
