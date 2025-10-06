@@ -70,6 +70,8 @@ function RouteComponent() {
 													minimumQty: prod.minimumQty,
 													priceType: prod.priceType,
 													specialConditions: prod.specialConditions,
+													priceMatrix: prod.priceMatrix,
+													addOns: prod.addOns,
 													categoryId: catId,
 												}),
 										),
