@@ -523,7 +523,7 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 													displayPrice = selectedAddon.price
 												} else if (addon.dependencies && addon.dependencies.length > 0) {
 													const matchingDep = addon.dependencies.find(
-														dep => product.width === dep.width && product.height === dep.height,
+														dep => product.width === dep.width || product.height === dep.height,
 													)
 													if (matchingDep) displayPrice = matchingDep.price
 												}
@@ -565,9 +565,12 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 																			if (checked) {
 																				let calculatedPrice = addon.price
 																				if (addon.dependencies && addon.dependencies.length > 0) {
-																					const matchingDep = addon.dependencies.find(
-																						dep => p.width === dep.width && p.height === dep.height,
-																					)
+																					const matchingDep = addon.dependencies.find(dep => {
+																						if (dep.width === 0 || dep.height === 0) {
+																							return dep.width === product.width || dep.height === product.height
+																						}
+																						return dep.width === product.width && dep.height === product.height
+																					})
 																					if (matchingDep) {
 																						calculatedPrice = matchingDep.price
 																					}
