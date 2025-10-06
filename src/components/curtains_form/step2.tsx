@@ -112,15 +112,11 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			}))
 			return true
 		} else {
-			const availableSizes = productInfo.priceMatrix
-				.map((m: any) => `${m.width}m×${m.height}m ($${m.price})`)
-				.join(', ')
-
 			setMatrixValidation(prev => ({
 				...prev,
 				[productId]: {
 					isValid: false,
-					message: `No pricing available for ${width}m × ${height}m. Available sizes: ${availableSizes}`,
+					message: `No pricing available for ${width}m × ${height}m.`,
 				},
 			}))
 			return false
