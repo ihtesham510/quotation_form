@@ -240,7 +240,6 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 								)
 
 								const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
-								const effectivePrice = calculateProductEffectiveBasePrice(product, quoteData, productDatabase)
 
 								return (
 									<div key={product.id} className='border-b pb-4 last:border-b-0 last:pb-0'>
@@ -288,9 +287,6 @@ export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEma
 													</p>
 												)}
 												{productInfo?.priceType === 'each' && <p>Unit Price: ${originalPrice.toFixed(2)} each</p>}
-												{quoteData.markupEnabled && effectivePrice !== originalPrice && (
-													<p>Markup Applied: ${(effectivePrice - originalPrice).toFixed(2)} per unit</p>
-												)}
 											</div>
 											<div>
 												{product.color !== 'White' && <p>Color: {product.color}</p>}

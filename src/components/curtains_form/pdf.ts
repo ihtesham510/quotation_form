@@ -103,17 +103,6 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				productRows.push(['', `Optional Add-ons:\n${addOnsList}`, '', '', ''])
 			}
 
-			if (product.effectivePrice !== product.basePrice) {
-				const markupAmount = product.effectivePrice - product.basePrice
-				productRows.push([
-					'',
-					`Pricing:\nBase: $${product.basePrice.toFixed(2)}\nMarkup: $${markupAmount.toFixed(2)}`,
-					'',
-					'',
-					'',
-				])
-			}
-
 			if (data.pricing.gstEnabled && product.gstAmount > 0) {
 				productRows.push([
 					'',
