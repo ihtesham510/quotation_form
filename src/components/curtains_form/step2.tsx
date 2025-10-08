@@ -507,7 +507,6 @@ export function Step2ProductSelection() {
 															)}
 															<p className='text-sm font-semibold text-primary mt-1'>{priceDisplay}</p>
 														</div>
-
 														<Switch
 															id={`addon-${product.id}-${addon.name}`}
 															checked={isSelected}
@@ -517,9 +516,12 @@ export function Step2ProductSelection() {
 																	products: prev.products.map(p => {
 																		if (p.id === product.id) {
 																			const currentSelected = p.selectedAddOns || []
+
 																			if (checked) {
+																				// Adding the add-on
 																				let calculatedPrice = addon.price
 																				if (addon.dependencies && addon.dependencies.length > 0) {
+																					// Filter dependencies that can accommodate the product dimensions
 																					const suitableDeps = addon.dependencies.filter(dep => {
 																						if (dep.width === 0 && dep.height === 0) {
 																							return true
@@ -542,16 +544,21 @@ export function Step2ProductSelection() {
 																						calculatedPrice = suitableDeps[0].price
 																					}
 																				}
-																				const newSelected = [
-																					...currentSelected,
-																					{
-																						name: addon.name,
-																						price: calculatedPrice,
-																					},
-																				]
+
 																				return {
 																					...p,
-																					selectedAddOns: newSelected,
+																					selectedAddOns: [
+																						...currentSelected,
+																						{
+																							name: addon.name,
+																							price: calculatedPrice,
+																						},
+																					],
+																				}
+																			} else {
+																				return {
+																					...p,
+																					selectedAddOns: currentSelected.filter(a => a.name !== addon.name),
 																				}
 																			}
 																		}
@@ -559,7 +566,7 @@ export function Step2ProductSelection() {
 																	}),
 																}))
 															}}
-														/>
+														/>{' '}
 													</div>
 												)
 											})}
