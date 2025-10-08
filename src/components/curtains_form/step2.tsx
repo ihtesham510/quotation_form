@@ -14,7 +14,6 @@ import { Plus, Trash2, Calculator, Edit, Save, AlertTriangle, CheckCircle } from
 import type { QuoteData, QuoteProduct, ProductDatabase, Id } from './types'
 import { controlTypes } from './data'
 import { calculateProductTotal, calculateProductGST } from './calculations'
-import { type MeasurementUnit, convertFromMeters, convertToMeters } from './utils'
 
 interface Step2Props {
 	quoteData: QuoteData
@@ -24,7 +23,6 @@ interface Step2Props {
 }
 
 export function Step2ProductSelection({ quoteData, setQuoteData, errors, productDatabase }: Step2Props) {
-	const [productUnits, setProductUnits] = useState<Record<string, MeasurementUnit>>({})
 	const [editingProductId, setEditingProductId] = useState<string | null>(null)
 	const [tempProductName, setTempProductName] = useState<string>('')
 	const [matrixValidation, setMatrixValidation] = useState<Record<string, { isValid: boolean; message: string }>>({})
@@ -59,7 +57,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			...prev,
 			products: [...prev.products, newProduct],
 		}))
-		setProductUnits(prev => ({ ...prev, [newProduct.id]: 'm' }))
 
 		if (firstProduct.priceType === 'matrix') {
 			validateMatrixDimensions(newProduct.id, defaultDimensions.width || 0, defaultDimensions.height || 0, firstProduct)
@@ -142,20 +139,12 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			...prev,
 			products: prev.products.filter(product => product.id !== productId),
 		}))
-		setProductUnits(prev => {
-			const newUnits = { ...prev }
-			delete newUnits[productId]
-			return newUnits
-		})
+
 		setMatrixValidation(prev => {
 			const newValidation = { ...prev }
 			delete newValidation[productId]
 			return newValidation
 		})
-	}
-
-	const handleUnitChange = (productId: string, unit: MeasurementUnit) => {
-		setProductUnits(prev => ({ ...prev, [productId]: unit }))
 	}
 
 	const handleEditClick = (productId: string, currentName: string) => {
@@ -230,7 +219,6 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 
 			{quoteData.products.map((product, productIndex) => {
 				const productInfo = productDatabase.products.find(p => p._id === product.productId)
-				const currentUnit = productUnits[product.id] || 'm'
 				const sqm = product.width * product.height
 				const baseTotal = calculateProductTotal(product, false, 0, productDatabase, quoteData)
 				const gstAmount = calculateProductGST(
@@ -350,15 +338,16 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 								<div className='space-y-4'>
 									<div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
 										<div className='space-y-2'>
-											<Label>Width ({currentUnit}) *</Label>
+											<Label>Width</Label>
 											<Input
 												type='number'
 												step='0.01'
 												min='0.001'
-												value={convertFromMeters(product.width, currentUnit)}
+												value={product.width}
 												onChange={e => {
-													const newWidth = convertToMeters(Number.parseFloat(e.target.value) || 0, currentUnit)
-													updateProduct(product.id, { width: newWidth })
+													updateProduct(product.id, {
+														width: Number(e.target.value),
+													})
 												}}
 												className={errors[`product${productIndex}Width`] ? 'border-red-500' : ''}
 											/>
@@ -368,38 +357,22 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 										</div>
 
 										<div className='space-y-2'>
-											<Label>Height ({currentUnit}) *</Label>
+											<Label>Height </Label>
 											<Input
 												type='number'
 												step='0.01'
 												min='0.01'
-												value={convertFromMeters(product.height, currentUnit)}
+												value={product.height}
 												onChange={e => {
-													const newHeight = convertToMeters(Number.parseFloat(e.target.value) || 0, currentUnit)
-													updateProduct(product.id, { height: newHeight })
+													updateProduct(product.id, {
+														height: Number.parseFloat(e.target.value),
+													})
 												}}
 												className={errors[`product${productIndex}Height`] ? 'border-red-500' : ''}
 											/>
 											{errors[`product${productIndex}Height`] && (
 												<p className='text-red-500 text-sm'>{errors[`product${productIndex}Height`]}</p>
 											)}
-										</div>
-
-										<div className='space-y-2'>
-											<Label>Unit</Label>
-											<Select
-												value={currentUnit}
-												onValueChange={(value: MeasurementUnit) => handleUnitChange(product.id, value)}
-											>
-												<SelectTrigger>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value='m'>Meters (m)</SelectItem>
-													<SelectItem value='cm'>Centimeters (cm)</SelectItem>
-													<SelectItem value='mm'>Millimeters (mm)</SelectItem>
-												</SelectContent>
-											</Select>
 										</div>
 
 										{productInfo?.priceType === 'sqm' && (
@@ -432,15 +405,16 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 								<div className='space-y-4'>
 									<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
 										<div className='space-y-2'>
-											<Label>Linear Meters ({currentUnit}) *</Label>
+											<Label>Linear Meters </Label>
 											<Input
 												type='number'
 												step='0.01'
 												min='0.001'
-												value={convertFromMeters(product.width, currentUnit)}
+												value={product.width}
 												onChange={e => {
-													const newWidth = convertToMeters(Number.parseFloat(e.target.value) || 0, currentUnit)
-													updateProduct(product.id, { width: newWidth })
+													updateProduct(product.id, {
+														width: Number.parseFloat(e.target.value),
+													})
 												}}
 												className={errors[`product${productIndex}Width`] ? 'border-red-500' : ''}
 											/>
@@ -450,27 +424,10 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 										</div>
 
 										<div className='space-y-2'>
-											<Label>Unit</Label>
-											<Select
-												value={currentUnit}
-												onValueChange={(value: MeasurementUnit) => handleUnitChange(product.id, value)}
-											>
-												<SelectTrigger>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value='m'>Meters (m)</SelectItem>
-													<SelectItem value='cm'>Centimeters (cm)</SelectItem>
-													<SelectItem value='mm'>Millimeters (mm)</SelectItem>
-												</SelectContent>
-											</Select>
-										</div>
-
-										<div className='space-y-2'>
 											<Label>Total Length</Label>
 											<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
 												<Calculator className='w-4 h-4 mr-2' />
-												{convertFromMeters(product.width, currentUnit).toFixed(2)} {currentUnit}
+												{product.width}
 											</div>
 										</div>
 									</div>

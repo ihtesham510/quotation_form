@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,7 +11,6 @@ import { Plus, Trash2, Calculator } from 'lucide-react'
 import type { QuoteData, AddOn, CustomService } from './types'
 import { unitTypes } from './data'
 import { calculateAddOnTotal, calculateAddOnGST } from './calculations'
-import { type MeasurementUnit, convertFromMeters, convertToMeters } from './utils'
 
 interface Step3Props {
 	quoteData: QuoteData
@@ -20,8 +18,6 @@ interface Step3Props {
 }
 
 export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
-	const [addOnUnits, setAddOnUnits] = useState<Record<string, MeasurementUnit>>({})
-
 	const addAddOn = () => {
 		const newAddOn: AddOn = {
 			id: Date.now().toString(),
@@ -38,7 +34,6 @@ export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
 			...prev,
 			addOns: [...prev.addOns, newAddOn],
 		}))
-		setAddOnUnits(prev => ({ ...prev, [newAddOn.id]: 'm' }))
 	}
 
 	const updateAddOn = (addOnId: string, updates: Partial<AddOn>) => {
@@ -64,15 +59,6 @@ export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
 			...prev,
 			addOns: prev.addOns.filter(addOn => addOn.id !== addOnId),
 		}))
-		setAddOnUnits(prev => {
-			const newUnits = { ...prev }
-			delete newUnits[addOnId]
-			return newUnits
-		})
-	}
-
-	const handleAddOnUnitChange = (addOnId: string, unit: MeasurementUnit) => {
-		setAddOnUnits(prev => ({ ...prev, [addOnId]: unit }))
 	}
 
 	const addCustomService = () => {
@@ -233,7 +219,6 @@ export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
 				</CardHeader>
 				<CardContent className='space-y-4'>
 					{quoteData.addOns.map(addOn => {
-						const currentUnit = addOnUnits[addOn.id] || 'm'
 						const baseTotal =
 							addOn.unitPrice *
 							addOn.quantity *
@@ -295,54 +280,39 @@ export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
 								{addOn.unitType === 'sqm' && (
 									<div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
 										<div className='space-y-2'>
-											<Label>Width ({currentUnit})</Label>
+											<Label>Width</Label>
 											<Input
 												type='number'
 												step='0.01'
 												min='0'
-												value={convertFromMeters(addOn.width || 0, currentUnit)}
+												value={addOn.width ?? 0}
 												onChange={e =>
 													updateAddOn(addOn.id, {
-														width: convertToMeters(Number.parseFloat(e.target.value) || 0, currentUnit),
+														width: Number.parseFloat(e.target.value) || 0,
 													})
 												}
 											/>
 										</div>
 										<div className='space-y-2'>
-											<Label>Height ({currentUnit})</Label>
+											<Label>Height</Label>
 											<Input
 												type='number'
 												step='0.01'
 												min='0'
-												value={convertFromMeters(addOn.height || 0, currentUnit)}
+												value={addOn.height || 0}
 												onChange={e =>
 													updateAddOn(addOn.id, {
-														height: convertToMeters(Number.parseFloat(e.target.value) || 0, currentUnit),
+														height: Number.parseFloat(e.target.value) || 0,
 													})
 												}
 											/>
 										</div>
-										<div className='space-y-2'>
-											<Label>Unit</Label>
-											<Select
-												value={currentUnit}
-												onValueChange={(value: MeasurementUnit) => handleAddOnUnitChange(addOn.id, value)}
-											>
-												<SelectTrigger>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value='m'>Meters (m)</SelectItem>
-													<SelectItem value='cm'>Centimeters (cm)</SelectItem>
-													<SelectItem value='mm'>Millimeters (mm)</SelectItem>
-												</SelectContent>
-											</Select>
-										</div>
+
 										<div className='space-y-2'>
 											<Label>Area</Label>
 											<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
 												<Calculator className='w-4 h-4 mr-2' />
-												{(addOn.width ?? 0 * (addOn.height ?? 0)).toFixed(2)} sqm
+												{((addOn.width ?? 0) * (addOn.height ?? 0)).toFixed(2)} sqm
 											</div>
 										</div>
 									</div>
@@ -351,34 +321,18 @@ export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
 								{addOn.unitType === 'linear' && (
 									<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
 										<div className='space-y-2'>
-											<Label>Length ({currentUnit})</Label>
+											<Label>Length</Label>
 											<Input
 												type='number'
 												step='0.01'
 												min='0'
-												value={convertFromMeters(addOn.length || 0, currentUnit)}
+												value={addOn.length || 0}
 												onChange={e =>
 													updateAddOn(addOn.id, {
-														length: convertToMeters(Number.parseFloat(e.target.value) || 0, currentUnit),
+														length: Number.parseFloat(e.target.value) || 0,
 													})
 												}
 											/>
-										</div>
-										<div className='space-y-2'>
-											<Label>Unit</Label>
-											<Select
-												value={currentUnit}
-												onValueChange={(value: MeasurementUnit) => handleAddOnUnitChange(addOn.id, value)}
-											>
-												<SelectTrigger>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value='m'>Meters (m)</SelectItem>
-													<SelectItem value='cm'>Centimeters (cm)</SelectItem>
-													<SelectItem value='mm'>Millimeters (mm)</SelectItem>
-												</SelectContent>
-											</Select>
 										</div>
 										<div className='space-y-2'>
 											<Label>Total Length</Label>
