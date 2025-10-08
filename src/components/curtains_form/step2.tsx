@@ -14,26 +14,13 @@ import { Plus, Trash2, Calculator, Edit, Save, AlertTriangle, CheckCircle } from
 import type { QuoteData, QuoteProduct, ProductDatabase, Id } from './types'
 import { controlTypes } from './data'
 import { calculateProductTotal, calculateProductGST } from './calculations'
+import { type MeasurementUnit, convertFromMeters, convertToMeters } from './utils'
 
 interface Step2Props {
 	quoteData: QuoteData
 	setQuoteData: React.Dispatch<React.SetStateAction<QuoteData>>
 	errors: Record<string, string>
 	productDatabase: ProductDatabase
-}
-
-type MeasurementUnit = 'm' | 'cm' | 'mm'
-
-const convertToMeters = (value: number, unit: MeasurementUnit): number => {
-	if (unit === 'cm') return value / 100
-	if (unit === 'mm') return value / 1000
-	return value // Already in meters
-}
-
-const convertFromMeters = (valueInMeters: number, unit: MeasurementUnit): number => {
-	if (unit === 'cm') return valueInMeters * 100
-	if (unit === 'mm') return valueInMeters * 1000
-	return valueInMeters // Already in meters
 }
 
 export function Step2ProductSelection({ quoteData, setQuoteData, errors, productDatabase }: Step2Props) {

@@ -12,24 +12,11 @@ import { Plus, Trash2, Calculator } from 'lucide-react'
 import type { QuoteData, AddOn, CustomService } from './types'
 import { unitTypes } from './data'
 import { calculateAddOnTotal, calculateAddOnGST } from './calculations'
+import { type MeasurementUnit, convertFromMeters, convertToMeters } from './utils'
 
 interface Step3Props {
 	quoteData: QuoteData
 	setQuoteData: React.Dispatch<React.SetStateAction<QuoteData>>
-}
-
-type MeasurementUnit = 'm' | 'cm' | 'mm'
-
-const convertToMeters = (value: number, unit: MeasurementUnit): number => {
-	if (unit === 'cm') return value / 100
-	if (unit === 'mm') return value / 1000
-	return value
-}
-
-const convertFromMeters = (valueInMeters: number, unit: MeasurementUnit): number => {
-	if (unit === 'cm') return valueInMeters * 100
-	if (unit === 'mm') return valueInMeters * 1000
-	return valueInMeters
 }
 
 export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
