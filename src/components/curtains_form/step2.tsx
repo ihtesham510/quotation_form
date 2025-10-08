@@ -462,17 +462,27 @@ export function Step2ProductSelection() {
 												const currentProduct = quoteData.products.find(p => p.id === product.id)
 												const selectedAddon = currentProduct?.selectedAddOns?.find(a => a.name === addon.name)
 												const isSelected = !!selectedAddon
-
 												let displayPrice = addon.price
 												if (selectedAddon) {
 													displayPrice = selectedAddon.price
 												} else if (addon.dependencies && addon.dependencies.length > 0) {
-													const matchingDep = addon.dependencies.find(
-														dep => product.width === dep.width || product.height === dep.height,
-													)
-													if (matchingDep) displayPrice = matchingDep.price
-												}
+													// Filter dependencies that can accommodate the product dimensions
+													const suitableDeps = addon.dependencies.filter(dep => {
+														if (dep.width === 0 && dep.height === 0) return true
+														if (dep.width === 0 && dep.height !== 0) return dep.height >= product.height
+														if (dep.height === 0 && dep.width !== 0) return dep.width >= product.width
+														return dep.width >= product.width && dep.height >= product.height
+													})
 
+													if (suitableDeps.length > 0) {
+														suitableDeps.sort((a, b) => {
+															const aArea = (a.width || Infinity) * (a.height || Infinity)
+															const bArea = (b.width || Infinity) * (b.height || Infinity)
+															return aArea - bArea
+														})
+														displayPrice = suitableDeps[0].price
+													}
+												}
 												const priceDisplay =
 													addon.priceType === 'percentage'
 														? `+${displayPrice}%`
@@ -510,14 +520,26 @@ export function Step2ProductSelection() {
 																			if (checked) {
 																				let calculatedPrice = addon.price
 																				if (addon.dependencies && addon.dependencies.length > 0) {
-																					const matchingDep = addon.dependencies.find(dep => {
-																						if (dep.width === 0 || dep.height === 0) {
-																							return dep.width >= product.width || dep.height >= product.height
+																					const suitableDeps = addon.dependencies.filter(dep => {
+																						if (dep.width === 0 && dep.height === 0) {
+																							return true
+																						}
+																						if (dep.width === 0 && dep.height !== 0) {
+																							return dep.height >= product.height
+																						}
+																						if (dep.height === 0 && dep.width !== 0) {
+																							return dep.width >= product.width
 																						}
 																						return dep.width >= product.width && dep.height >= product.height
 																					})
-																					if (matchingDep) {
-																						calculatedPrice = matchingDep.price
+
+																					if (suitableDeps.length > 0) {
+																						suitableDeps.sort((a, b) => {
+																							const aArea = (a.width || Infinity) * (a.height || Infinity)
+																							const bArea = (b.width || Infinity) * (b.height || Infinity)
+																							return aArea - bArea
+																						})
+																						calculatedPrice = suitableDeps[0].price
 																					}
 																				}
 																				const newSelected = [
@@ -527,12 +549,6 @@ export function Step2ProductSelection() {
 																						price: calculatedPrice,
 																					},
 																				]
-																				return {
-																					...p,
-																					selectedAddOns: newSelected,
-																				}
-																			} else {
-																				const newSelected = currentSelected.filter(a => a.name !== addon.name)
 																				return {
 																					...p,
 																					selectedAddOns: newSelected,

@@ -18,31 +18,37 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 		let addOnPrice = addOn.price
 
 		if (addOn.dependencies && addOn.dependencies.length > 0) {
-			let matchingDependency = null
-
-			for (const dep of addOn.dependencies) {
-				if (dep.height === 0 && dep.width !== 0 && dep.width === product.width) {
-					matchingDependency = dep
-					break
-				}
-				if (dep.width === 0 && dep.height !== 0 && dep.height === product.height) {
-					matchingDependency = dep
-					break
-				}
-				if (dep.width !== 0 && dep.height !== 0 && dep.width === product.width && dep.height === product.height) {
-					matchingDependency = dep
-					break
-				}
+			// Filter dependencies that can accommodate the product dimensions
+			const suitableDependencies = addOn.dependencies.filter(dep => {
+				// If both dimensions are 0, it's a default/fallback option
 				if (dep.width === 0 && dep.height === 0) {
-					matchingDependency = dep
-					break
+					return true
 				}
-			}
+				// If only height is specified, check if it's >= product height
+				if (dep.width === 0 && dep.height !== 0) {
+					return dep.height >= product.height
+				}
+				// If only width is specified, check if it's >= product width
+				if (dep.height === 0 && dep.width !== 0) {
+					return dep.width >= product.width
+				}
+				// If both dimensions specified, check if both are >= product dimensions
+				return dep.width >= product.width && dep.height >= product.height
+			})
 
-			if (matchingDependency) {
-				addOnPrice = matchingDependency.price
+			if (suitableDependencies.length > 0) {
+				// Sort by total area (width * height) to get the smallest suitable option
+				// Treat 0 as infinity for sorting purposes
+				suitableDependencies.sort((a, b) => {
+					const aArea = (a.width || Infinity) * (a.height || Infinity)
+					const bArea = (b.width || Infinity) * (b.height || Infinity)
+					return aArea - bArea
+				})
+
+				addOnPrice = suitableDependencies[0].price
 			}
 		}
+
 		switch (addOn.priceType) {
 			case 'percentage':
 				total += basePrice * (addOnPrice / 100)
@@ -58,7 +64,6 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 
 	return total
 }
-
 /**
  * Finds the exact matching price from the price matrix based on product dimensions.
  * Returns the price from the matrix entry that exactly matches the product's width and height.
