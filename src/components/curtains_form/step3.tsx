@@ -1,5 +1,3 @@
-import type React from 'react'
-
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -8,16 +6,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Plus, Trash2, Calculator } from 'lucide-react'
-import type { QuoteData, AddOn, CustomService } from './types'
+import type { AddOn, CustomService } from './types'
 import { unitTypes } from './data'
 import { calculateAddOnTotal, calculateAddOnGST } from './calculations'
+import { useCurtainQuoteContext } from './context'
 
-interface Step3Props {
-	quoteData: QuoteData
-	setQuoteData: React.Dispatch<React.SetStateAction<QuoteData>>
-}
-
-export function Step3AddonsServices({ quoteData, setQuoteData }: Step3Props) {
+export function Step3AddonsServices() {
+	const { quoteData, setQuoteData } = useCurtainQuoteContext()
 	const addAddOn = () => {
 		const newAddOn: AddOn = {
 			id: Date.now().toString(),

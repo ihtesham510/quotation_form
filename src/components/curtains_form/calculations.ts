@@ -69,11 +69,19 @@ const findMatrixPrice = (product: QuoteProduct, productInfo: Product): number =>
 		return 0 // No pricing available without matrix
 	}
 
-	const exactMatch = productInfo.priceMatrix.find(
-		(matrix: any) => matrix.width === product.width && matrix.height === product.height,
+	// Find the smallest matrix entry where both width and height are >= product dimensions
+	const suitableMatrices = productInfo.priceMatrix.filter(
+		(matrix: any) => matrix.width >= product.width && matrix.height >= product.height,
 	)
 
-	return exactMatch ? exactMatch.price : 0
+	if (suitableMatrices.length === 0) {
+		return 0 // No suitable size found
+	}
+
+	// Sort by total area (width * height) and return the smallest suitable option
+	suitableMatrices.sort((a: any, b: any) => a.width * a.height - b.width * b.height)
+
+	return suitableMatrices[0].price
 }
 
 /**
@@ -85,20 +93,20 @@ export const isProductPricingValid = (product: QuoteProduct, productDatabase: Pr
 	if (!productInfo) return false
 
 	if (productInfo.priceType === 'matrix') {
-		// Matrix pricing requires exact dimensional match
+		// Matrix pricing requires at least one suitable size range
 		if (!productInfo.priceMatrix || productInfo.priceMatrix.length === 0) {
 			return false
 		}
 
-		const exactMatch = productInfo.priceMatrix.find(
-			(matrix: any) => matrix.width === product.width && matrix.height === product.height,
+		// Check if there's any matrix entry that can accommodate these dimensions
+		const hasSuitableSize = productInfo.priceMatrix.some(
+			(matrix: any) => matrix.width >= product.width && matrix.height >= product.height,
 		)
-		return !!exactMatch
+		return hasSuitableSize
 	}
 
 	return (productInfo.basePrice || 0) > 0
 }
-
 /**
  * Gets available dimensions for a matrix product.
  * Returns empty array for non-matrix products.

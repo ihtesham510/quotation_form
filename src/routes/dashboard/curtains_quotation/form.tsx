@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { CurtainsQuotationContextProvider } from '@/components/curtains_form/context'
 
 export const Route = createFileRoute('/dashboard/curtains_quotation/form')({
 	component: RouteComponent,
@@ -101,30 +102,30 @@ function RouteComponent() {
 						download your personalized quote as a PDF instantly.
 					</p>
 				</div>
-
-				<CurtainsForm
-					productDatabase={productDatabase}
-					onGeneratePDF={async data => {
-						const blob = await generateQuotePDF(data)
-						return openPdf(blob)
-					}}
-					onSaveQuote={async data => {
-						if (user) {
-							toast.promise(
-								async () =>
-									await saveQuote({
-										userId: user._id,
-										...data,
-									}),
-								{
-									success: 'Quote Saved Successfully',
-									error: 'Error while saving quote.',
-								},
-							)
-						}
-					}}
-					onEmail={handleEmail}
-				/>
+				<CurtainsQuotationContextProvider>
+					<CurtainsForm
+						onGeneratePDF={async data => {
+							const blob = await generateQuotePDF(data)
+							return openPdf(blob)
+						}}
+						onSaveQuote={async data => {
+							if (user) {
+								toast.promise(
+									async () =>
+										await saveQuote({
+											userId: user._id,
+											...data,
+										}),
+									{
+										success: 'Quote Saved Successfully',
+										error: 'Error while saving quote.',
+									},
+								)
+							}
+						}}
+						onEmail={handleEmail}
+					/>
+				</CurtainsQuotationContextProvider>
 			</div>
 		</React.Fragment>
 	)

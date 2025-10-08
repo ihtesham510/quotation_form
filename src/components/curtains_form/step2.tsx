@@ -11,29 +11,17 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { CommandSelect, type CommandSelectOption } from '@/components/ui/command-select'
 import { Plus, Trash2, Calculator, Edit, Save, AlertTriangle, CheckCircle } from 'lucide-react'
-import type { QuoteData, QuoteProduct, ProductDatabase, Id } from './types'
+import type { QuoteProduct, Id } from './types'
 import { controlTypes } from './data'
 import { calculateProductTotal, calculateProductGST } from './calculations'
+import { useCurtainQuoteContext } from './context'
 
-interface Step2Props {
-	quoteData: QuoteData
-	setQuoteData: React.Dispatch<React.SetStateAction<QuoteData>>
-	errors: Record<string, string>
-	productDatabase: ProductDatabase
-}
+export function Step2ProductSelection() {
+	const { productDatabase, setQuoteData, errors, quoteData } = useCurtainQuoteContext()
 
-export function Step2ProductSelection({ quoteData, setQuoteData, errors, productDatabase }: Step2Props) {
 	const [editingProductId, setEditingProductId] = useState<string | null>(null)
 	const [tempProductName, setTempProductName] = useState<string>('')
 	const [matrixValidation, setMatrixValidation] = useState<Record<string, { isValid: boolean; message: string }>>({})
-
-	const getDefaultMatrixDimensions = (productInfo: any) => {
-		if (productInfo?.priceType === 'matrix' && productInfo.priceMatrix && productInfo.priceMatrix.length > 0) {
-			const firstMatrix = productInfo.priceMatrix[0]
-			return { width: firstMatrix.width, height: firstMatrix.height }
-		}
-		return { width: 0, height: 0 }
-	}
 
 	const addProduct = () => {
 		const firstProduct = productDatabase.products[0]
@@ -63,6 +51,13 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 		}
 	}
 
+	const getDefaultMatrixDimensions = (productInfo: any) => {
+		if (productInfo?.priceType === 'matrix' && productInfo.priceMatrix && productInfo.priceMatrix.length > 0) {
+			const firstMatrix = productInfo.priceMatrix[0]
+			return { width: firstMatrix.width, height: firstMatrix.height }
+		}
+		return { width: 0, height: 0 }
+	}
 	const validateMatrixDimensions = (productId: string, width: number, height: number, productInfo: any): boolean => {
 		if (!productInfo || productInfo.priceType !== 'matrix') {
 			setMatrixValidation(prev => {
@@ -84,14 +79,21 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 			return false
 		}
 
-		const exactMatch = productInfo.priceMatrix.find((matrix: any) => matrix.width === width && matrix.height === height)
+		// Find suitable matrix entries (where both dimensions are >= product dimensions)
+		const suitableMatrices = productInfo.priceMatrix.filter(
+			(matrix: any) => matrix.width >= width && matrix.height >= height,
+		)
 
-		if (exactMatch) {
+		if (suitableMatrices.length > 0) {
+			// Sort by area to find the smallest suitable option
+			suitableMatrices.sort((a: any, b: any) => a.width * a.height - b.width * b.height)
+			const matchedMatrix = suitableMatrices[0]
+
 			setMatrixValidation(prev => ({
 				...prev,
 				[productId]: {
 					isValid: true,
-					message: `Price available: $${exactMatch.price.toFixed(2)}`,
+					message: `Dimensions fit within ${matchedMatrix.width}mm × ${matchedMatrix.height}mm bracket: $${matchedMatrix.price.toFixed(2)}`,
 				},
 			}))
 			return true
@@ -100,13 +102,12 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 				...prev,
 				[productId]: {
 					isValid: false,
-					message: `No pricing available for ${width}m × ${height}m.`,
+					message: `No pricing available for ${width}mm × ${height}mm. Exceeds maximum available size.`,
 				},
 			}))
 			return false
 		}
 	}
-
 	const updateProduct = (productId: string, updates: Partial<QuoteProduct>) => {
 		if (updates.productId) {
 			const newProductInfo = productDatabase.products.find(p => p._id === updates.productId)
@@ -511,9 +512,9 @@ export function Step2ProductSelection({ quoteData, setQuoteData, errors, product
 																				if (addon.dependencies && addon.dependencies.length > 0) {
 																					const matchingDep = addon.dependencies.find(dep => {
 																						if (dep.width === 0 || dep.height === 0) {
-																							return dep.width === product.width || dep.height === product.height
+																							return dep.width >= product.width || dep.height >= product.height
 																						}
-																						return dep.width === product.width && dep.height === product.height
+																						return dep.width >= product.width && dep.height >= product.height
 																					})
 																					if (matchingDep) {
 																						calculatedPrice = matchingDep.price

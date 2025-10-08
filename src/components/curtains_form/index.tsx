@@ -1,50 +1,23 @@
-import { useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { ArrowLeft, ArrowRight, Home, Package, Plus, DollarSign, Eye } from 'lucide-react'
-import type { QuoteData, ProductDatabase, SelfContainedQuoteData } from './types'
+import type { SelfContainedQuoteData } from './types'
 import { Step1CustomerInfo } from './step1'
 import { Step2ProductSelection } from './step2'
 import { Step3AddonsServices } from './step3'
 import { Step4PricingDiscounts } from './step4'
 import { Step5QuotePreview } from './step5'
+import { useCurtainQuoteContext } from './context'
 
 interface BlindQuotationFormProps {
-	productDatabase: ProductDatabase
 	onSaveQuote: (data: SelfContainedQuoteData) => void
 	onGeneratePDF: (data: SelfContainedQuoteData) => Promise<void>
 	onEmail: (data: SelfContainedQuoteData) => void
 }
 
-export function BlindQuotationForm({ productDatabase, onSaveQuote, onGeneratePDF, onEmail }: BlindQuotationFormProps) {
-	const [currentStep, setCurrentStep] = useState(1)
-	const [quoteData, setQuoteData] = useState<QuoteData>({
-		customer: {
-			name: '',
-			email: '',
-			phone: '',
-			address: '',
-			projectAddress: '',
-		},
-		products: [],
-		addOns: [],
-		customServices: [],
-		discountType: 'percentage',
-		discountValue: 0,
-		discountReason: '',
-		taxRate: 10,
-		paymentTerms: 'Net 30 days',
-		quoteDate: new Date().toISOString().split('T')[0],
-		gstEnabled: false,
-		gstRate: 10,
-		markupEnabled: false,
-		markupType: 'percentage',
-		markupValue: 0,
-	})
-
-	const [errors, setErrors] = useState<Record<string, string>>({})
-
+export function BlindQuotationForm({ onSaveQuote, onGeneratePDF, onEmail }: BlindQuotationFormProps) {
+	const { setCurrentStep, currentStep, validateStep } = useCurtainQuoteContext()
 	const steps = [
 		{ number: 1, title: 'Customer Info', icon: Home },
 		{ number: 2, title: 'Product Selection', icon: Package },
@@ -52,36 +25,6 @@ export function BlindQuotationForm({ productDatabase, onSaveQuote, onGeneratePDF
 		{ number: 4, title: 'Pricing & Discounts', icon: DollarSign },
 		{ number: 5, title: 'Quote Preview', icon: Eye },
 	]
-
-	const validateStep = (step: number): boolean => {
-		const newErrors: Record<string, string> = {}
-
-		switch (step) {
-			case 1:
-				if (!quoteData.customer.name) newErrors.customerName = 'Customer name is required'
-				if (!quoteData.customer.email) newErrors.customerEmail = 'Email is required'
-				if (!quoteData.customer.phone) newErrors.customerPhone = 'Phone is required'
-				break
-			case 2:
-				if (quoteData.products.length === 0) newErrors.products = 'At least one product is required'
-				quoteData.products.forEach((product, productIndex) => {
-					const productInfo = productDatabase.products.find(p => p._id === product.productId)
-					if (productInfo?.priceType === 'sqm') {
-						if (!product.width || product.width <= 0) {
-							newErrors[`product${productIndex}Width`] = 'Width must be greater than 0'
-						}
-						if (!product.height || product.height <= 0) {
-							newErrors[`product${productIndex}Height`] = 'Height must be greater than 0'
-						}
-					}
-				})
-				break
-		}
-
-		setErrors(newErrors)
-		return Object.keys(newErrors).length === 0
-	}
-
 	const nextStep = () => {
 		if (validateStep(currentStep)) {
 			setCurrentStep(prev => Math.min(prev + 1, 5))
@@ -101,32 +44,15 @@ export function BlindQuotationForm({ productDatabase, onSaveQuote, onGeneratePDF
 	const renderStepContent = () => {
 		switch (currentStep) {
 			case 1:
-				return <Step1CustomerInfo quoteData={quoteData} setQuoteData={setQuoteData} errors={errors} />
+				return <Step1CustomerInfo />
 			case 2:
-				return (
-					<Step2ProductSelection
-						quoteData={quoteData}
-						setQuoteData={setQuoteData}
-						errors={errors}
-						productDatabase={productDatabase}
-					/>
-				)
+				return <Step2ProductSelection />
 			case 3:
-				return <Step3AddonsServices quoteData={quoteData} setQuoteData={setQuoteData} />
+				return <Step3AddonsServices />
 			case 4:
-				return (
-					<Step4PricingDiscounts quoteData={quoteData} setQuoteData={setQuoteData} productDatabase={productDatabase} />
-				)
+				return <Step4PricingDiscounts />
 			case 5:
-				return (
-					<Step5QuotePreview
-						quoteData={quoteData}
-						onSaveQuote={onSaveQuote}
-						onGeneratePDF={onGeneratePDF}
-						onEmail={onEmail}
-						productDatabase={productDatabase}
-					/>
-				)
+				return <Step5QuotePreview onSaveQuote={onSaveQuote} onGeneratePDF={onGeneratePDF} onEmail={onEmail} />
 			default:
 				return null
 		}

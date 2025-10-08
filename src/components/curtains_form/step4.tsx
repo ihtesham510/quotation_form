@@ -1,12 +1,9 @@
-import type React from 'react'
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Checkbox } from '@/components/ui/checkbox'
-import type { QuoteData, ProductDatabase } from './types'
 import {
 	calculateSubtotalBeforeAll,
 	calculateDiscount,
@@ -14,14 +11,11 @@ import {
 	calculateTotal,
 	calculateTotalMarkup,
 } from './calculations'
+import { useCurtainQuoteContext } from './context'
 
-interface Step4Props {
-	quoteData: QuoteData
-	setQuoteData: React.Dispatch<React.SetStateAction<QuoteData>>
-	productDatabase: ProductDatabase
-}
+export function Step4PricingDiscounts() {
+	const { setQuoteData, quoteData, productDatabase } = useCurtainQuoteContext()
 
-export function Step4PricingDiscounts({ quoteData, setQuoteData, productDatabase }: Step4Props) {
 	return (
 		<div className='space-y-6'>
 			<h3 className='text-lg font-semibold'>Pricing & Discounts</h3>

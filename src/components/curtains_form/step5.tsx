@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import type { QuoteData, ProductDatabase, SelfContainedQuoteData } from './types'
+import type { SelfContainedQuoteData } from './types'
 import {
 	calculateDiscount,
 	calculateTotal,
@@ -23,17 +23,17 @@ import {
 	getInvalidPricingProducts,
 } from './calculations'
 import { DownloadIcon, SaveIcon, AlertTriangle, CheckCircle, Info } from 'lucide-react'
+import { useCurtainQuoteContext } from './context'
 
 interface Step5Props {
-	quoteData: QuoteData
 	onSaveQuote?: (data: SelfContainedQuoteData) => void
 	onGeneratePDF?: (data: SelfContainedQuoteData) => void
 	onEmail?: (data: SelfContainedQuoteData) => void
-	productDatabase: ProductDatabase
 }
 
-export function Step5QuotePreview({ quoteData, onSaveQuote, onGeneratePDF, onEmail, productDatabase }: Step5Props) {
-	// Check for invalid pricing products
+export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5Props) {
+	const { quoteData, productDatabase } = useCurtainQuoteContext()
+
 	const invalidProducts = getInvalidPricingProducts(quoteData, productDatabase)
 	const hasValidProducts = quoteData.products.some(product => isProductPricingValid(product, productDatabase))
 	const totalValidProducts = quoteData.products.filter(product =>

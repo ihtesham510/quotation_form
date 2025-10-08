@@ -1,17 +1,11 @@
-import type React from 'react'
-
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import type { QuoteData } from './types'
+import { useCurtainQuoteContext } from './context'
 
-interface Step1Props {
-	quoteData: QuoteData
-	setQuoteData: React.Dispatch<React.SetStateAction<QuoteData>>
-	errors: Record<string, string>
-}
+export function Step1CustomerInfo() {
+	const { quoteData, setQuoteData, errors } = useCurtainQuoteContext()
 
-export function Step1CustomerInfo({ quoteData, setQuoteData, errors }: Step1Props) {
 	return (
 		<div className='space-y-6'>
 			<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
