@@ -222,7 +222,7 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 							.filter(product => isProductPricingValid(product, productDatabase))
 							.map(product => {
 								const productInfo = productDatabase.products.find(p => p._id === product.productId)
-								const sqm = product.width * product.height
+								const sqm = (product.width / 1000) * (product.height / 1000)
 								const baseTotal = calculateProductTotalAfterMarkup(product, quoteData, productDatabase)
 								const gstAmount = calculateProductGST(
 									product,
@@ -271,7 +271,7 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 											<div>
 												{productInfo?.priceType === 'sqm' && (
 													<p>
-														Dimensions: {product.width}m × {product.height}m ({sqm.toFixed(2)} sqm)
+														Dimensions: {product.width / 1000}m × {product.height / 1000}m ({sqm.toFixed(2)} sqm)
 													</p>
 												)}
 												{productInfo?.priceType === 'linear_meter' && (
@@ -282,7 +282,7 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 												)}
 												{productInfo?.priceType === 'matrix' && (
 													<p>
-														Size: {product.width}m × {product.height}m ($
+														Size: {product.width}mm × {product.height}mm ($
 														{originalPrice.toFixed(2)})
 													</p>
 												)}
@@ -339,7 +339,7 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 
 							let dimensions = ''
 							if (addOn.unitType === 'sqm') {
-								dimensions = ` (${addOn.width || 0}m × ${addOn.height || 0}m)`
+								dimensions = ` (${(addOn.width || 0) / 1000}m × ${(addOn.height || 0) / 1000}m)`
 							} else if (addOn.unitType === 'linear') {
 								dimensions = ` (${addOn.length || 0}m)`
 							}

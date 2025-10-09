@@ -39,16 +39,16 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 		const productRows: string[][] = []
 
 		for (const product of data.products) {
-			const sqm = product.width * product.height
+			const sqm = (product.width / 1000) * (product.height / 1000)
 
 			let specifications = ''
 			let unitPriceDisplay = ''
 
 			if (product.priceType === 'sqm') {
-				specifications = `${product.width}m × ${product.height}m\n(${sqm.toFixed(2)} sqm)\nPer SQM`
+				specifications = `${product.width}mm × ${product.height}mm\n(${sqm.toFixed(2)} sqm)\nPer SQM`
 				unitPriceDisplay = `$${product.effectivePrice.toFixed(2)}/sqm`
 			} else if (product.priceType === 'matrix') {
-				specifications = `${product.width}m × ${product.height}m\nMatrix Pricing\n(${sqm.toFixed(2)} sqm)`
+				specifications = `${product.width / 1000}mm × ${product.height / 1000}mm\nMatrix Pricing\n(${sqm.toFixed(2)} sqm)`
 				unitPriceDisplay = `$${product.effectivePrice.toFixed(2)}`
 			} else if (product.priceType === 'linear_meter') {
 				specifications = `Linear: ${product.width}m\nPer Linear Meter`
@@ -136,8 +136,8 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				let specifications = `Unit Type: ${addOn.unitType.toUpperCase()}`
 
 				if (addOn.unitType === 'sqm' && addOn.width && addOn.height) {
-					const addOnSqm = addOn.width * addOn.height
-					specifications += `\n${addOn.width.toFixed(2)}m × ${addOn.height.toFixed(2)}m`
+					const addOnSqm = (addOn.width / 1000) * (addOn.height / 1000)
+					specifications += `\n${addOn.width.toFixed(2)}mm × ${addOn.height.toFixed(2)}mm`
 					specifications += `\n(${addOnSqm.toFixed(2)} sqm)`
 				} else if (addOn.unitType === 'linear' && addOn.length) {
 					specifications += `\nLength: ${addOn.length.toFixed(2)}m`
