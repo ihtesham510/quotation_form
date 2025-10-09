@@ -220,7 +220,7 @@ export function Step2ProductSelection() {
 
 			{quoteData.products.map((product, productIndex) => {
 				const productInfo = productDatabase.products.find(p => p._id === product.productId)
-				const sqm = product.width * product.height
+				const sqm = (product.width / 1000) * (product.height / 1000)
 				const baseTotal = calculateProductTotal(product, false, 0, productDatabase, quoteData)
 				const gstAmount = calculateProductGST(
 					product,

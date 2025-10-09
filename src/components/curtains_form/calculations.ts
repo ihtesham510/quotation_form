@@ -171,7 +171,7 @@ export const calculateProductBaseTotal = (product: QuoteProduct, productDatabase
 	let baseTotal = 0
 
 	if (productInfo.priceType === 'sqm') {
-		const sqm = product.width * product.height
+		const sqm = (product.width / 1000) * (product.height / 1000)
 		const minSqm = productInfo.minimumQty || 0
 		const billableSqm = Math.max(sqm, minSqm)
 		baseTotal = billableSqm * originalPrice * product.quantity
@@ -209,7 +209,7 @@ export const calculateProductBaseTotal = (product: QuoteProduct, productDatabase
 export const calculateAddOnBaseTotal = (addOn: AddOn): number => {
 	let baseTotal = 0
 	if (addOn.unitType === 'sqm') {
-		baseTotal = addOn.unitPrice * addOn.quantity * (addOn.width || 0) * (addOn.height || 0)
+		baseTotal = addOn.unitPrice * addOn.quantity * ((addOn.width || 0) / 1000) * ((addOn.height || 0) / 1000)
 	} else if (addOn.unitType === 'linear') {
 		baseTotal = addOn.unitPrice * addOn.quantity * (addOn.length || 0)
 	} else {
@@ -296,7 +296,7 @@ export const calculateProductTotalAfterMarkup = (
 	let total = 0
 
 	if (productInfo.priceType === 'sqm') {
-		const sqm = product.width * product.height
+		const sqm = (product.width / 1000) * (product.height / 1000)
 		const minSqm = productInfo.minimumQty || 0
 		const billableSqm = Math.max(sqm, minSqm)
 		total = billableSqm * effectivePrice * product.quantity
@@ -474,7 +474,7 @@ export const calculateTotalMarkup = (quoteData: QuoteData, productDatabase: Prod
 		const priceDifferencePerUnit = effectivePrice - originalBasePrice
 
 		if (productInfo.priceType === 'sqm') {
-			const sqm = product.width * product.height
+			const sqm = (product.width / 1000) * (product.height / 1000)
 			const minSqm = productInfo.minimumQty || 0
 			const billableSqm = Math.max(sqm, minSqm)
 			totalMarkup += priceDifferencePerUnit * billableSqm * product.quantity

@@ -218,9 +218,9 @@ export function Step3AddonsServices() {
 							addOn.unitPrice *
 							addOn.quantity *
 							(addOn.unitType === 'sqm'
-								? (addOn.width || 0) * (addOn.height || 0)
+								? ((addOn.width || 0) / 1000) * ((addOn.height || 0) / 1000)
 								: addOn.unitType === 'linear'
-									? addOn.length || 0
+									? (addOn.length || 0) / 1000
 									: 1)
 						const gstAmount = calculateAddOnGST(addOn, quoteData.gstEnabled, quoteData.gstRate)
 						const totalWithGST = calculateAddOnTotal(addOn, quoteData.gstEnabled, quoteData.gstRate)
@@ -307,7 +307,7 @@ export function Step3AddonsServices() {
 											<Label>Area</Label>
 											<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
 												<Calculator className='w-4 h-4 mr-2' />
-												{((addOn.width ?? 0) * (addOn.height ?? 0)).toFixed(2)} sqm
+												{(((addOn.width ?? 0) / 1000) * ((addOn.height ?? 0) / 1000)).toFixed(2)} sqm
 											</div>
 										</div>
 									</div>
