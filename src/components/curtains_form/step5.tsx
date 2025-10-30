@@ -276,7 +276,7 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 												)}
 												{productInfo?.priceType === 'linear_meter' && (
 													<p>
-														Linear Meters: {product.width}m ($
+														Linear Meters: {product.width / 1000}m ($
 														{originalPrice.toFixed(2)}/m)
 													</p>
 												)}

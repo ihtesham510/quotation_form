@@ -18,27 +18,20 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 		let addOnPrice = addOn.price
 
 		if (addOn.dependencies && addOn.dependencies.length > 0) {
-			// Filter dependencies that can accommodate the product dimensions
 			const suitableDependencies = addOn.dependencies.filter(dep => {
-				// If both dimensions are 0, it's a default/fallback option
 				if (dep.width === 0 && dep.height === 0) {
 					return true
 				}
-				// If only height is specified, check if it's >= product height
 				if (dep.width === 0 && dep.height !== 0) {
 					return dep.height >= product.height
 				}
-				// If only width is specified, check if it's >= product width
 				if (dep.height === 0 && dep.width !== 0) {
 					return dep.width >= product.width
 				}
-				// If both dimensions specified, check if both are >= product dimensions
 				return dep.width >= product.width && dep.height >= product.height
 			})
 
 			if (suitableDependencies.length > 0) {
-				// Sort by total area (width * height) to get the smallest suitable option
-				// Treat 0 as infinity for sorting purposes
 				suitableDependencies.sort((a, b) => {
 					const aArea = (a.width || Infinity) * (a.height || Infinity)
 					const bArea = (b.width || Infinity) * (b.height || Infinity)
@@ -74,7 +67,6 @@ const findMatrixPrice = (product: QuoteProduct, productInfo: Product): number =>
 		return 0 // No pricing available without matrix
 	}
 
-	// Find the smallest matrix entry where both width and height are >= product dimensions
 	const suitableMatrices = productInfo.priceMatrix.filter(
 		(matrix: any) => matrix.width >= product.width && matrix.height >= product.height,
 	)
@@ -83,7 +75,6 @@ const findMatrixPrice = (product: QuoteProduct, productInfo: Product): number =>
 		return 0 // No suitable size found
 	}
 
-	// Sort by total area (width * height) and return the smallest suitable option
 	suitableMatrices.sort((a: any, b: any) => a.width * a.height - b.width * b.height)
 
 	return suitableMatrices[0].price
@@ -98,12 +89,10 @@ export const isProductPricingValid = (product: QuoteProduct, productDatabase: Pr
 	if (!productInfo) return false
 
 	if (productInfo.priceType === 'matrix') {
-		// Matrix pricing requires at least one suitable size range
 		if (!productInfo.priceMatrix || productInfo.priceMatrix.length === 0) {
 			return false
 		}
 
-		// Check if there's any matrix entry that can accommodate these dimensions
 		const hasSuitableSize = productInfo.priceMatrix.some(
 			(matrix: any) => matrix.width >= product.width && matrix.height >= product.height,
 		)
@@ -183,7 +172,7 @@ export const calculateProductBaseTotal = (product: QuoteProduct, productDatabase
 		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, originalPrice)
 		baseTotal += addOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'linear_meter') {
-		const linearMeters = product.width
+		const linearMeters = product.width / 1000
 		const minLinearMeters = productInfo.minimumQty || 0
 		const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
 		baseTotal = billableLinearMeters * originalPrice * product.quantity
@@ -331,7 +320,7 @@ export const calculateProductTotalAfterMarkup = (
 		}
 		total += effectiveAddOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'linear_meter') {
-		const linearMeters = product.width
+		const linearMeters = product.width / 1000
 		const minLinearMeters = productInfo.minimumQty || 0
 		const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
 		total = billableLinearMeters * effectivePrice * product.quantity

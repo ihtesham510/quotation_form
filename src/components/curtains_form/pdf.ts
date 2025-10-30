@@ -51,7 +51,7 @@ export async function generateQuotePDF(data: SelfContainedQuoteData): Promise<Bl
 				specifications = `${product.width}mm × ${product.height}mm\nMatrix Pricing\n(${sqm.toFixed(2)} sqm)`
 				unitPriceDisplay = `$${product.effectivePrice.toFixed(2)}`
 			} else if (product.priceType === 'linear_meter') {
-				specifications = `Linear: ${product.width}m\nPer Linear Meter`
+				specifications = `Linear: ${product.width}mm\nPer Linear Meter`
 				unitPriceDisplay = `$${product.effectivePrice.toFixed(2)}/m`
 			} else {
 				specifications = `Per Unit\n(Each)`
