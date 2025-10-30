@@ -173,11 +173,9 @@ export const calculateProductBaseTotal = (product: QuoteProduct, productDatabase
 		baseTotal += addOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'linear_meter') {
 		const linearMeters = product.width / 1000
-		const minLinearMeters = productInfo.minimumQty || 0
-		const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
-		baseTotal = billableLinearMeters * originalPrice * product.quantity
+		baseTotal = linearMeters * originalPrice * product.quantity
 
-		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableLinearMeters * originalPrice)
+		const addOnsPerUnit = calculateAddOnsPrice(productInfo, product, linearMeters * originalPrice)
 		baseTotal += addOnsPerUnit * product.quantity
 	} else {
 		const minQty = productInfo.minimumQty || 0
@@ -290,7 +288,6 @@ export const calculateProductTotalAfterMarkup = (
 		const billableSqm = Math.max(sqm, minSqm)
 		total = billableSqm * effectivePrice * product.quantity
 
-		// Add required add-ons with markup applied
 		const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
 		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableSqm * originalPrice)
 		let effectiveAddOnsPerUnit = baseAddOnsPerUnit
@@ -321,13 +318,10 @@ export const calculateProductTotalAfterMarkup = (
 		total += effectiveAddOnsPerUnit * product.quantity
 	} else if (productInfo.priceType === 'linear_meter') {
 		const linearMeters = product.width / 1000
-		const minLinearMeters = productInfo.minimumQty || 0
-		const billableLinearMeters = Math.max(linearMeters, minLinearMeters)
-		total = billableLinearMeters * effectivePrice * product.quantity
+		total = linearMeters * effectivePrice * product.quantity
 
-		// Add required add-ons with markup applied
 		const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
-		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, billableLinearMeters * originalPrice)
+		const baseAddOnsPerUnit = calculateAddOnsPrice(productInfo, product, linearMeters * originalPrice)
 		let effectiveAddOnsPerUnit = baseAddOnsPerUnit
 
 		if (quoteData.markupEnabled && baseAddOnsPerUnit > 0) {
