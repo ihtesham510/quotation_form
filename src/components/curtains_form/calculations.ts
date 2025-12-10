@@ -19,30 +19,7 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 		let addOnPrice = addOn.price
 
 		if (addOn.dependencies && addOn.dependencies.length > 0) {
-			const suitableDependencies = addOn.dependencies.filter(dep => {
-				if (dep.width === 0 && dep.height === 0) {
-					return true
-				}
-				if (dep.width === 0 && dep.height !== 0) {
-					return dep.height <= product.height
-				}
-				if (dep.height === 0 && dep.width !== 0) {
-					return dep.width <= product.width
-				}
-				return dep.width <= product.width && dep.height <= product.height
-			})
-
-			if (suitableDependencies.length > 0) {
-				suitableDependencies.sort((a, b) => {
-					// First compare by width, then by height (descending)
-					if (a.width !== b.width) {
-						return b.width - a.width
-					}
-					return b.height - a.height
-				})
-
-				addOnPrice = suitableDependencies[0].price
-			}
+			addOnPrice = getRequiredDep(addOn.dependencies, { width: product.width, height: product.height }).price
 		}
 
 		switch (addOn.priceType) {
@@ -59,6 +36,35 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 	}
 
 	return total
+}
+
+type Dep = NonNullable<NonNullable<Product['addOns']>[0]['dependencies']>
+
+export function getRequiredDep(dependencies: Dep, match: { width: number; height: number }): Dep[0] {
+	const filteredDepedencies = dependencies.filter(dep => {
+		if (dep.width === 0 && dep.height === 0) {
+			return true
+		}
+		if (dep.width === 0 && dep.height !== 0) {
+			return dep.height <= match.height
+		}
+		if (dep.height === 0 && dep.width !== 0) {
+			return dep.width <= match.width
+		}
+		return dep.width <= match.width && dep.height <= match.height
+	})
+	if (filteredDepedencies.length > 0) {
+		filteredDepedencies.sort((a, b) => {
+			if (a.width !== b.width) {
+				return b.width - a.width
+			}
+			return b.height - a.height
+		})
+
+		return filteredDepedencies[0]
+	}
+
+	return dependencies[0]
 }
 /**
  * Finds the suitable price from the price matrix based on product dimensions.

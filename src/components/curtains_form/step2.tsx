@@ -14,7 +14,7 @@ import { CommandSelect, type CommandSelectOption } from '@/components/ui/command
 import { Plus, Trash2, Calculator, Edit, Save, AlertTriangle, CheckCircle } from 'lucide-react'
 import type { QuoteProduct, Id } from './types'
 import { controlTypes } from './data'
-import { calculateProductTotal, calculateProductGST } from './calculations'
+import { calculateProductTotal, calculateProductGST, getRequiredDep } from './calculations'
 import { useCurtainQuoteContext } from './context'
 
 export function Step2ProductSelection() {
@@ -499,22 +499,10 @@ export function Step2ProductSelection() {
 												if (selectedAddon) {
 													displayPrice = selectedAddon.price
 												} else if (addon.dependencies && addon.dependencies.length > 0) {
-													// Filter dependencies that can accommodate the product dimensions
-													const suitableDeps = addon.dependencies.filter(dep => {
-														if (dep.width === 0 && dep.height === 0) return true
-														if (dep.width === 0 && dep.height !== 0) return dep.height >= product.height
-														if (dep.height === 0 && dep.width !== 0) return dep.width >= product.width
-														return dep.width >= product.width && dep.height >= product.height
-													})
-
-													if (suitableDeps.length > 0) {
-														suitableDeps.sort((a, b) => {
-															const aArea = (a.width || Infinity) * (a.height || Infinity)
-															const bArea = (b.width || Infinity) * (b.height || Infinity)
-															return aArea - bArea
-														})
-														displayPrice = suitableDeps[0].price
-													}
+													displayPrice = getRequiredDep(addon.dependencies, {
+														width: product.width,
+														height: product.height,
+													}).price
 												}
 												const priceDisplay =
 													addon.priceType === 'percentage'
