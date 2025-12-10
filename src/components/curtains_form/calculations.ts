@@ -68,14 +68,14 @@ const findMatrixPrice = (product: QuoteProduct, productInfo: Product): number =>
 	}
 
 	const suitableMatrices = productInfo.priceMatrix.filter(
-		(matrix: any) => matrix.width >= product.width && matrix.height >= product.height,
+		matrix => matrix.width >= product.width && matrix.height >= product.height,
 	)
 
 	if (suitableMatrices.length === 0) {
 		return 0 // No suitable size found
 	}
 
-	suitableMatrices.sort((a: any, b: any) => a.width * a.height - b.width * b.height)
+	suitableMatrices.sort((a, b) => a.width * a.height - b.width * b.height)
 
 	return suitableMatrices[0].price
 }
@@ -94,7 +94,7 @@ export const isProductPricingValid = (product: QuoteProduct, productDatabase: Pr
 		}
 
 		const hasSuitableSize = productInfo.priceMatrix.some(
-			(matrix: any) => matrix.width >= product.width && matrix.height >= product.height,
+			matrix => matrix.width >= product.width && matrix.height >= product.height,
 		)
 		return hasSuitableSize
 	}
