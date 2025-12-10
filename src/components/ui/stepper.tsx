@@ -7,7 +7,7 @@ import React, {
 	type ReactNode,
 	useEffect,
 } from 'react'
-import { motion, AnimatePresence, type Variants } from 'framer-motion'
+import { motion, AnimatePresence, type Variants } from 'motion/react'
 import { Button } from './button'
 
 interface StepperProps extends HTMLAttributes<HTMLDivElement> {
@@ -120,7 +120,17 @@ export default function Stepper({
 			>
 				{rest.stepperTitle && (
 					<div className='px-8 mt-8'>
-						<p className='title'>{rest.stepperTitle}</p>
+						<AnimatePresence mode='wait'>
+							<motion.div
+								key={rest.stepperTitle.toLocaleString()}
+								initial={{ y: 10, opacity: 0 }}
+								animate={{ y: 0, opacity: 1 }}
+								exit={{ y: -10, opacity: 0 }}
+								transition={{ duration: 0.2 }}
+							>
+								<p className='title'>{rest.stepperTitle}</p>
+							</motion.div>
+						</AnimatePresence>
 					</div>
 				)}
 				<div className={`${stepContainerClassName} flex w-full items-center p-8`}>
