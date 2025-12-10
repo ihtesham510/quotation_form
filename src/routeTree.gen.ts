@@ -25,6 +25,8 @@ import { Route as DashboardTile_quotationHistoryIndexRouteImport } from './route
 import { Route as DashboardCurtains_quotationProductsIndexRouteImport } from './routes/dashboard/curtains_quotation/products/index'
 import { Route as DashboardCurtains_quotationHistoryIndexRouteImport } from './routes/dashboard/curtains_quotation/history/index'
 import { Route as DashboardTile_quotationHistoryQuotationIdRouteImport } from './routes/dashboard/tile_quotation/history/$quotationId'
+import { Route as DashboardCurtains_quotationProductsNewRouteImport } from './routes/dashboard/curtains_quotation/products/new'
+import { Route as DashboardCurtains_quotationProductsProductIdRouteImport } from './routes/dashboard/curtains_quotation/products/$productId'
 import { Route as DashboardCurtains_quotationHistoryQuotationIdRouteImport } from './routes/dashboard/curtains_quotation/history/$quotationId'
 
 const SignUpRoute = SignUpRouteImport.update({
@@ -118,6 +120,18 @@ const DashboardTile_quotationHistoryQuotationIdRoute =
     path: '/history/$quotationId',
     getParentRoute: () => DashboardTile_quotationRouteRoute,
   } as any)
+const DashboardCurtains_quotationProductsNewRoute =
+  DashboardCurtains_quotationProductsNewRouteImport.update({
+    id: '/products/new',
+    path: '/products/new',
+    getParentRoute: () => DashboardCurtains_quotationRouteRoute,
+  } as any)
+const DashboardCurtains_quotationProductsProductIdRoute =
+  DashboardCurtains_quotationProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => DashboardCurtains_quotationRouteRoute,
+  } as any)
 const DashboardCurtains_quotationHistoryQuotationIdRoute =
   DashboardCurtains_quotationHistoryQuotationIdRouteImport.update({
     id: '/history/$quotationId',
@@ -138,6 +152,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/curtains_quotation/': typeof DashboardCurtains_quotationIndexRoute
   '/dashboard/tile_quotation/': typeof DashboardTile_quotationIndexRoute
   '/dashboard/curtains_quotation/history/$quotationId': typeof DashboardCurtains_quotationHistoryQuotationIdRoute
+  '/dashboard/curtains_quotation/products/$productId': typeof DashboardCurtains_quotationProductsProductIdRoute
+  '/dashboard/curtains_quotation/products/new': typeof DashboardCurtains_quotationProductsNewRoute
   '/dashboard/tile_quotation/history/$quotationId': typeof DashboardTile_quotationHistoryQuotationIdRoute
   '/dashboard/curtains_quotation/history': typeof DashboardCurtains_quotationHistoryIndexRoute
   '/dashboard/curtains_quotation/products': typeof DashboardCurtains_quotationProductsIndexRoute
@@ -154,6 +170,8 @@ export interface FileRoutesByTo {
   '/dashboard/curtains_quotation': typeof DashboardCurtains_quotationIndexRoute
   '/dashboard/tile_quotation': typeof DashboardTile_quotationIndexRoute
   '/dashboard/curtains_quotation/history/$quotationId': typeof DashboardCurtains_quotationHistoryQuotationIdRoute
+  '/dashboard/curtains_quotation/products/$productId': typeof DashboardCurtains_quotationProductsProductIdRoute
+  '/dashboard/curtains_quotation/products/new': typeof DashboardCurtains_quotationProductsNewRoute
   '/dashboard/tile_quotation/history/$quotationId': typeof DashboardTile_quotationHistoryQuotationIdRoute
   '/dashboard/curtains_quotation/history': typeof DashboardCurtains_quotationHistoryIndexRoute
   '/dashboard/curtains_quotation/products': typeof DashboardCurtains_quotationProductsIndexRoute
@@ -174,6 +192,8 @@ export interface FileRoutesById {
   '/dashboard/curtains_quotation/': typeof DashboardCurtains_quotationIndexRoute
   '/dashboard/tile_quotation/': typeof DashboardTile_quotationIndexRoute
   '/dashboard/curtains_quotation/history/$quotationId': typeof DashboardCurtains_quotationHistoryQuotationIdRoute
+  '/dashboard/curtains_quotation/products/$productId': typeof DashboardCurtains_quotationProductsProductIdRoute
+  '/dashboard/curtains_quotation/products/new': typeof DashboardCurtains_quotationProductsNewRoute
   '/dashboard/tile_quotation/history/$quotationId': typeof DashboardTile_quotationHistoryQuotationIdRoute
   '/dashboard/curtains_quotation/history/': typeof DashboardCurtains_quotationHistoryIndexRoute
   '/dashboard/curtains_quotation/products/': typeof DashboardCurtains_quotationProductsIndexRoute
@@ -195,6 +215,8 @@ export interface FileRouteTypes {
     | '/dashboard/curtains_quotation/'
     | '/dashboard/tile_quotation/'
     | '/dashboard/curtains_quotation/history/$quotationId'
+    | '/dashboard/curtains_quotation/products/$productId'
+    | '/dashboard/curtains_quotation/products/new'
     | '/dashboard/tile_quotation/history/$quotationId'
     | '/dashboard/curtains_quotation/history'
     | '/dashboard/curtains_quotation/products'
@@ -211,6 +233,8 @@ export interface FileRouteTypes {
     | '/dashboard/curtains_quotation'
     | '/dashboard/tile_quotation'
     | '/dashboard/curtains_quotation/history/$quotationId'
+    | '/dashboard/curtains_quotation/products/$productId'
+    | '/dashboard/curtains_quotation/products/new'
     | '/dashboard/tile_quotation/history/$quotationId'
     | '/dashboard/curtains_quotation/history'
     | '/dashboard/curtains_quotation/products'
@@ -230,6 +254,8 @@ export interface FileRouteTypes {
     | '/dashboard/curtains_quotation/'
     | '/dashboard/tile_quotation/'
     | '/dashboard/curtains_quotation/history/$quotationId'
+    | '/dashboard/curtains_quotation/products/$productId'
+    | '/dashboard/curtains_quotation/products/new'
     | '/dashboard/tile_quotation/history/$quotationId'
     | '/dashboard/curtains_quotation/history/'
     | '/dashboard/curtains_quotation/products/'
@@ -358,6 +384,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTile_quotationHistoryQuotationIdRouteImport
       parentRoute: typeof DashboardTile_quotationRouteRoute
     }
+    '/dashboard/curtains_quotation/products/new': {
+      id: '/dashboard/curtains_quotation/products/new'
+      path: '/products/new'
+      fullPath: '/dashboard/curtains_quotation/products/new'
+      preLoaderRoute: typeof DashboardCurtains_quotationProductsNewRouteImport
+      parentRoute: typeof DashboardCurtains_quotationRouteRoute
+    }
+    '/dashboard/curtains_quotation/products/$productId': {
+      id: '/dashboard/curtains_quotation/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/dashboard/curtains_quotation/products/$productId'
+      preLoaderRoute: typeof DashboardCurtains_quotationProductsProductIdRouteImport
+      parentRoute: typeof DashboardCurtains_quotationRouteRoute
+    }
     '/dashboard/curtains_quotation/history/$quotationId': {
       id: '/dashboard/curtains_quotation/history/$quotationId'
       path: '/history/$quotationId'
@@ -372,6 +412,8 @@ interface DashboardCurtains_quotationRouteRouteChildren {
   DashboardCurtains_quotationFormRoute: typeof DashboardCurtains_quotationFormRoute
   DashboardCurtains_quotationIndexRoute: typeof DashboardCurtains_quotationIndexRoute
   DashboardCurtains_quotationHistoryQuotationIdRoute: typeof DashboardCurtains_quotationHistoryQuotationIdRoute
+  DashboardCurtains_quotationProductsProductIdRoute: typeof DashboardCurtains_quotationProductsProductIdRoute
+  DashboardCurtains_quotationProductsNewRoute: typeof DashboardCurtains_quotationProductsNewRoute
   DashboardCurtains_quotationHistoryIndexRoute: typeof DashboardCurtains_quotationHistoryIndexRoute
   DashboardCurtains_quotationProductsIndexRoute: typeof DashboardCurtains_quotationProductsIndexRoute
 }
@@ -383,6 +425,10 @@ const DashboardCurtains_quotationRouteRouteChildren: DashboardCurtains_quotation
       DashboardCurtains_quotationIndexRoute,
     DashboardCurtains_quotationHistoryQuotationIdRoute:
       DashboardCurtains_quotationHistoryQuotationIdRoute,
+    DashboardCurtains_quotationProductsProductIdRoute:
+      DashboardCurtains_quotationProductsProductIdRoute,
+    DashboardCurtains_quotationProductsNewRoute:
+      DashboardCurtains_quotationProductsNewRoute,
     DashboardCurtains_quotationHistoryIndexRoute:
       DashboardCurtains_quotationHistoryIndexRoute,
     DashboardCurtains_quotationProductsIndexRoute:

@@ -16,16 +16,13 @@ import {
 } from '@/components/ui/dialog'
 import { Table, TableBody, TableHead, TableHeader, TableRow as MatrixTableRow } from '@/components/ui/table'
 import type { Id } from 'convex/_generated/dataModel'
-import type { Product, Category } from './types'
-import type { ProductFormValues } from './schemas'
-import { ProductFormSheet } from './product-form-sheet'
+import type { Product } from './types'
 import { DeleteConfirmationDialog } from './delete-confirmation-dialog'
+import { useNavigate } from '@tanstack/react-router'
 
 interface ProductTableRowProps {
 	product: Product
-	categories: Category[]
 	getCategoryName: (categoryId: Id<'categories'>) => string
-	onUpdate: (id: Id<'products'>, data: ProductFormValues) => void
 	onDelete: (id: Id<'products'>) => void
 	isMobile?: boolean
 }
@@ -98,19 +95,12 @@ function MatrixPricingDialog({ product }: { product: Product }) {
 	)
 }
 
-export function ProductTableRow({
-	product,
-	categories,
-	getCategoryName,
-	onUpdate,
-	onDelete,
-	isMobile = false,
-}: ProductTableRowProps) {
-	const [showEditSheet, setShowEditSheet] = useState(false)
+export function ProductTableRow({ product, getCategoryName, onDelete, isMobile = false }: ProductTableRowProps) {
+	const navigate = useNavigate()
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false)
 
-	const handleSave = (data: ProductFormValues) => {
-		onUpdate(product._id, data)
+	const handleEdit = () => {
+		navigate({ to: '/dashboard/curtains_quotation/products/$productId', params: { productId: product._id } })
 	}
 
 	const handleDelete = () => {
@@ -130,7 +120,7 @@ export function ProductTableRow({
 								</Badge>
 							</div>
 							<div className='flex items-center gap-2 ml-2'>
-								<Button variant='ghost' size='sm' onClick={() => setShowEditSheet(true)}>
+								<Button variant='ghost' size='sm' onClick={handleEdit}>
 									<Pencil className='h-4 w-4' />
 								</Button>
 								<Button variant='ghost' size='sm' onClick={() => setShowDeleteDialog(true)}>
@@ -175,14 +165,6 @@ export function ProductTableRow({
 					</CardContent>
 				</Card>
 
-				<ProductFormSheet
-					open={showEditSheet}
-					onOpenChange={setShowEditSheet}
-					onSave={handleSave}
-					categories={categories}
-					defaultValues={product}
-				/>
-
 				<DeleteConfirmationDialog
 					open={showDeleteDialog}
 					onOpenChange={setShowDeleteDialog}
@@ -216,7 +198,7 @@ export function ProductTableRow({
 				<TableCell className='text-right'>
 					<div className='flex items-center justify-end gap-2'>
 						{product.priceType === 'matrix' && <MatrixPricingDialog product={product} />}
-						<Button variant='ghost' size='sm' onClick={() => setShowEditSheet(true)}>
+						<Button variant='ghost' size='sm' onClick={handleEdit}>
 							<Pencil className='h-4 w-4' />
 						</Button>
 						<Button variant='ghost' size='sm' onClick={() => setShowDeleteDialog(true)}>
@@ -225,14 +207,6 @@ export function ProductTableRow({
 					</div>
 				</TableCell>
 			</TableRow>
-
-			<ProductFormSheet
-				open={showEditSheet}
-				onOpenChange={setShowEditSheet}
-				onSave={handleSave}
-				categories={categories}
-				defaultValues={product}
-			/>
 
 			<DeleteConfirmationDialog
 				open={showDeleteDialog}

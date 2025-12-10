@@ -8,6 +8,7 @@ import React, {
 	useEffect,
 } from 'react'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
+import { Button } from './button'
 
 interface StepperProps extends HTMLAttributes<HTMLDivElement> {
 	children: ReactNode
@@ -161,25 +162,13 @@ export default function Stepper({
 					<div className={`px-8 pb-8 ${footerClassName}`}>
 						<div className={`mt-10 flex ${currentStep !== 1 ? 'justify-between' : 'justify-end'}`}>
 							{currentStep !== 1 && (
-								<button
-									onClick={handleBack}
-									className={`duration-350 rounded px-2 py-1 transition ${
-										currentStep === 1
-											? 'pointer-events-none opacity-50 text-neutral-400'
-											: 'text-neutral-400 hover:text-neutral-700'
-									}`}
-									{...backButtonProps}
-								>
+								<Button onClick={handleBack} {...backButtonProps} variant='ghost'>
 									{backButtonText}
-								</button>
+								</Button>
 							)}
-							<button
-								onClick={isLastStep ? handleComplete : handleNext}
-								className='duration-350 flex items-center justify-center rounded-full py-2.5 px-3.5 font-medium tracking-tight'
-								{...nextButtonProps}
-							>
+							<Button onClick={isLastStep ? handleComplete : handleNext} {...nextButtonProps}>
 								{isLastStep ? 'Complete' : nextButtonText}
-							</button>
+							</Button>
 						</div>
 					</div>
 				)}

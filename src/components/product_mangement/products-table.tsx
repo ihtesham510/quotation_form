@@ -8,41 +8,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import type { Id } from 'convex/_generated/dataModel'
 import type { Category, Product } from './types'
-import type { ProductFormValues } from './schemas'
-import { ProductFormSheet } from './product-form-sheet'
 import { ProductTableRow } from './product-table-row'
 import { useMutation } from 'convex/react'
 import { api } from 'convex/_generated/api'
 import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 
 interface ProductsTableProps {
 	categories: Category[]
 	products: Product[]
-	onAddProduct: (data: ProductFormValues) => void
 }
 
-export function ProductsTable({ categories, products, onAddProduct }: ProductsTableProps) {
-	const [showAddSheet, setShowAddSheet] = useState(false)
+export function ProductsTable({ categories, products }: ProductsTableProps) {
+	const navigate = useNavigate()
 	const [searchTerm, setSearchTerm] = useState('')
 	const [selectedCategory, setSelectedCategory] = useState<string>('all')
 	const [selectedPriceType, setSelectedPriceType] = useState<string>('all')
 
-	const updateProductMutation = useMutation(api.product_categoreis.updateProduct)
 	const deleteProductMutation = useMutation(api.product_categoreis.deleteProduct)
-
-	const handleUpdate = async (id: Id<'products'>, data: ProductFormValues) => {
-		try {
-			await updateProductMutation({
-				...data,
-				productId: id,
-				categoryId: data.categoryId as Id<'categories'>,
-			})
-			toast.success('Updated Successfully')
-		} catch (err) {
-			console.log(err)
-			toast.error('Error while updating product')
-		}
-	}
 
 	const handleDelete = async (id: Id<'products'>) => {
 		try {
@@ -102,7 +85,10 @@ export function ProductsTable({ categories, products, onAddProduct }: ProductsTa
 								</div>
 							</CardDescription>
 						</div>
-						<Button onClick={() => setShowAddSheet(true)} className='w-full sm:w-auto'>
+						<Button
+							onClick={() => navigate({ to: '/dashboard/curtains_quotation/products/new' })}
+							className='w-full sm:w-auto'
+						>
 							<Plus className='h-4 w-4 mr-2' />
 							Add Product
 						</Button>
@@ -216,9 +202,7 @@ export function ProductsTable({ categories, products, onAddProduct }: ProductsTa
 											<ProductTableRow
 												key={product._id}
 												product={product}
-												categories={categories}
 												getCategoryName={getCategoryName}
-												onUpdate={handleUpdate}
 												onDelete={handleDelete}
 											/>
 										))}
@@ -232,9 +216,7 @@ export function ProductsTable({ categories, products, onAddProduct }: ProductsTa
 									<ProductTableRow
 										key={product._id}
 										product={product}
-										categories={categories}
 										getCategoryName={getCategoryName}
-										onUpdate={handleUpdate}
 										onDelete={handleDelete}
 										isMobile={true}
 									/>
@@ -244,13 +226,6 @@ export function ProductsTable({ categories, products, onAddProduct }: ProductsTa
 					)}
 				</CardContent>
 			</Card>
-
-			<ProductFormSheet
-				open={showAddSheet}
-				onOpenChange={setShowAddSheet}
-				onSave={onAddProduct}
-				categories={categories}
-			/>
 		</>
 	)
 }
