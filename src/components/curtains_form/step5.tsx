@@ -2,6 +2,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import {
+	Field,
+	FieldGroup,
+	FieldLabel,
+	FieldContent,
+} from '@/components/ui/field'
+import { Item, ItemGroup, ItemContent, ItemTitle, ItemDescription, ItemHeader, ItemActions } from '@/components/ui/item'
 import type { SelfContainedQuoteData } from './types'
 import {
 	calculateDiscount,
@@ -179,27 +186,32 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 					<CardTitle className='text-base'>Customer Information</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<div className='space-y-2'>
-						<p>
-							<strong>Name:</strong> {quoteData.customer.name}
-						</p>
-						<p>
-							<strong>Email:</strong> {quoteData.customer.email}
-						</p>
-						<p>
-							<strong>Phone:</strong> {quoteData.customer.phone}
-						</p>
+					<FieldGroup className='space-y-2'>
+						<Field orientation='horizontal'>
+							<FieldLabel>Name:</FieldLabel>
+							<FieldContent>{quoteData.customer.name}</FieldContent>
+						</Field>
+						<Field orientation='horizontal'>
+							<FieldLabel>Email:</FieldLabel>
+							<FieldContent>{quoteData.customer.email}</FieldContent>
+						</Field>
+						<Field orientation='horizontal'>
+							<FieldLabel>Phone:</FieldLabel>
+							<FieldContent>{quoteData.customer.phone}</FieldContent>
+						</Field>
 						{quoteData.customer.address && (
-							<p>
-								<strong>Address:</strong> {quoteData.customer.address}
-							</p>
+							<Field orientation='horizontal'>
+								<FieldLabel>Address:</FieldLabel>
+								<FieldContent>{quoteData.customer.address}</FieldContent>
+							</Field>
 						)}
 						{quoteData.customer.projectAddress && (
-							<p>
-								<strong>Project Address:</strong> {quoteData.customer.projectAddress}
-							</p>
+							<Field orientation='horizontal'>
+								<FieldLabel>Project Address:</FieldLabel>
+								<FieldContent>{quoteData.customer.projectAddress}</FieldContent>
+							</Field>
 						)}
-					</div>
+					</FieldGroup>
 				</CardContent>
 			</Card>
 
@@ -218,110 +230,111 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 					{!hasValidProducts ? (
 						<p className='text-muted-foreground'>No products with valid pricing in this quote.</p>
 					) : (
-						quoteData.products
-							.filter(product => isProductPricingValid(product, productDatabase))
-							.map(product => {
-								const productInfo = productDatabase.products.find(p => p._id === product.productId)
-								const sqm = (product.width / 1000) * (product.height / 1000)
-								const baseTotal = calculateProductTotalAfterMarkup(product, quoteData, productDatabase)
-								const gstAmount = calculateProductGST(
-									product,
-									quoteData.gstEnabled,
-									quoteData.gstRate,
-									productDatabase,
-									quoteData,
-								)
-								const totalWithGST = calculateProductTotal(
-									product,
-									quoteData.gstEnabled,
-									quoteData.gstRate,
-									productDatabase,
-									quoteData,
-								)
+						<ItemGroup>
+							{quoteData.products
+								.filter(product => isProductPricingValid(product, productDatabase))
+								.map(product => {
+									const productInfo = productDatabase.products.find(p => p._id === product.productId)
+									const sqm = (product.width / 1000) * (product.height / 1000)
+									const baseTotal = calculateProductTotalAfterMarkup(product, quoteData, productDatabase)
+									const gstAmount = calculateProductGST(
+										product,
+										quoteData.gstEnabled,
+										quoteData.gstRate,
+										productDatabase,
+										quoteData,
+									)
+									const totalWithGST = calculateProductTotal(
+										product,
+										quoteData.gstEnabled,
+										quoteData.gstRate,
+										productDatabase,
+										quoteData,
+									)
 
-								const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
+									const originalPrice = calculateProductOriginalBasePrice(product, productDatabase)
 
-								return (
-									<div key={product.id} className='border-b pb-4 last:border-b-0 last:pb-0'>
-										<div className='flex justify-between items-start mb-2'>
-											<div className='flex-1'>
-												<h4 className='font-medium text-base'>{product.label}</h4>
-												<div className='flex items-center gap-2 mt-1'>
-													<span className='text-sm text-muted-foreground'>
-														{productInfo?.name || 'Unknown Product'}
-													</span>
-													<Badge variant='outline' className='text-xs'>
-														{productInfo?.priceType}
-													</Badge>
-													<span className='text-sm text-muted-foreground'>Qty: {product.quantity}</span>
+									return (
+										<Item key={product.id} variant='outline' className='pb-4'>
+											<ItemHeader>
+												<ItemContent>
+													<ItemTitle>{product.label}</ItemTitle>
+													<ItemDescription>
+														<div className='flex items-center gap-2 mt-1'>
+															<span className='text-sm text-muted-foreground'>
+																{productInfo?.name || 'Unknown Product'}
+															</span>
+															<Badge variant='outline' className='text-xs'>
+																{productInfo?.priceType}
+															</Badge>
+															<span className='text-sm text-muted-foreground'>Qty: {product.quantity}</span>
+														</div>
+													</ItemDescription>
+												</ItemContent>
+												<ItemActions>
+													<div className='text-right'>
+														<div className='font-semibold text-lg'>${totalWithGST.toFixed(2)}</div>
+														{quoteData.gstEnabled && gstAmount > 0 && (
+															<div className='text-xs text-muted-foreground'>
+																Base: ${baseTotal.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
+															</div>
+														)}
+													</div>
+												</ItemActions>
+											</ItemHeader>
+											<ItemContent>
+												{/* Pricing Details */}
+												<div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-muted-foreground'>
+													<div>
+														{productInfo?.priceType === 'sqm' && (
+															<p>
+																Dimensions: {product.width / 1000}m × {product.height / 1000}m ({sqm.toFixed(2)} sqm)
+															</p>
+														)}
+														{productInfo?.priceType === 'linear_meter' && (
+															<p>
+																Linear Meters: {product.width / 1000}m ($
+																{originalPrice.toFixed(2)}/m)
+															</p>
+														)}
+														{productInfo?.priceType === 'matrix' && (
+															<p>
+																Size: {product.width}mm × {product.height}mm ($
+																{originalPrice.toFixed(2)})
+															</p>
+														)}
+														{productInfo?.priceType === 'each' && <p>Unit Price: ${originalPrice.toFixed(2)} each</p>}
+													</div>
+													<div>
+														{product.color !== 'White' && <p>Color: {product.color}</p>}
+														{product.controlType !== 'Cord' && <p>Control: {product.controlType}</p>}
+														{product.installation && <p>Installation: Included</p>}
+													</div>
 												</div>
-											</div>
-											<div className='text-right'>
-												<div className='font-semibold text-lg'>${totalWithGST.toFixed(2)}</div>
-												{quoteData.gstEnabled && gstAmount > 0 && (
-													<div className='text-xs text-muted-foreground'>
-														Base: ${baseTotal.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
+												{product.specialFeatures && (
+													<div className='mt-2 p-2 bg-muted rounded text-sm'>
+														<strong>Special Features:</strong> {product.specialFeatures}
 													</div>
 												)}
-											</div>
-										</div>
 
-										{/* Pricing Details */}
-										<div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-muted-foreground'>
-											<div>
-												{productInfo?.priceType === 'sqm' && (
-													<p>
-														Dimensions: {product.width / 1000}m × {product.height / 1000}m ({sqm.toFixed(2)} sqm)
-													</p>
+												{/* Add this new section */}
+												{product.selectedAddOns && product.selectedAddOns.length > 0 && (
+													<div className='mt-2 px-6 p-4 bg-muted rounded text-sm'>
+														<strong>Optional Add-ons:</strong>
+														<ul className='list-disc list-inside mt-1'>
+															{product.selectedAddOns.map((addon, idx) => (
+																<li key={idx}>
+																	{addon.name} (+${addon.price.toFixed(2)})
+																</li>
+															))}
+														</ul>
+													</div>
 												)}
-												{productInfo?.priceType === 'linear_meter' && (
-													<p>
-														Linear Meters: {product.width / 1000}m ($
-														{originalPrice.toFixed(2)}/m)
-													</p>
-												)}
-												{productInfo?.priceType === 'matrix' && (
-													<p>
-														Size: {product.width}mm × {product.height}mm ($
-														{originalPrice.toFixed(2)})
-													</p>
-												)}
-												{productInfo?.priceType === 'each' && <p>Unit Price: ${originalPrice.toFixed(2)} each</p>}
-											</div>
-											<div>
-												{product.color !== 'White' && <p>Color: {product.color}</p>}
-												{product.controlType !== 'Cord' && <p>Control: {product.controlType}</p>}
-												{product.installation && <p>Installation: Included</p>}
-											</div>
-										</div>
-										{product.specialFeatures && (
-											<div className='mt-2 p-2 bg-muted rounded text-sm'>
-												<strong>Special Features:</strong> {product.specialFeatures}
-											</div>
-										)}
-
-										{/* Add this new section */}
-										{product.selectedAddOns && product.selectedAddOns.length > 0 && (
-											<div className='mt-2 px-6 p-4 bg-muted rounded text-sm'>
-												<strong>Optional Add-ons:</strong>
-												<ul className='list-disc list-inside mt-1'>
-													{product.selectedAddOns.map((addon, idx) => (
-														<li key={idx}>
-															{addon.name} (+${addon.price.toFixed(2)})
-														</li>
-													))}
-												</ul>
-											</div>
-										)}
-
-										{product.specialFeatures && (
-											<div className='mt-2 p-2 bg-muted rounded text-sm'>
-												<strong>Special Features:</strong> {product.specialFeatures}
-											</div>
-										)}
-									</div>
-								)
-							})
+											</ItemContent>
+										</Item>
+									)
+								})}
+						</ItemGroup>
 					)}
 				</CardContent>
 			</Card>
@@ -332,55 +345,61 @@ export function Step5QuotePreview({ onSaveQuote, onGeneratePDF, onEmail }: Step5
 						<CardTitle className='text-base'>Additional Items & Services</CardTitle>
 					</CardHeader>
 					<CardContent className='space-y-3'>
-						{quoteData.addOns.map(addOn => {
-							const baseTotal = calculateAddOnBaseTotal(addOn)
-							const gstAmount = calculateAddOnGST(addOn, quoteData.gstEnabled, quoteData.gstRate)
-							const totalWithGST = calculateAddOnTotal(addOn, quoteData.gstEnabled, quoteData.gstRate)
+						<ItemGroup>
+							{quoteData.addOns.map(addOn => {
+								const baseTotal = calculateAddOnBaseTotal(addOn)
+								const gstAmount = calculateAddOnGST(addOn, quoteData.gstEnabled, quoteData.gstRate)
+								const totalWithGST = calculateAddOnTotal(addOn, quoteData.gstEnabled, quoteData.gstRate)
 
-							let dimensions = ''
-							if (addOn.unitType === 'sqm') {
-								dimensions = ` (${(addOn.width || 0) / 1000}m × ${(addOn.height || 0) / 1000}m)`
-							} else if (addOn.unitType === 'linear') {
-								dimensions = ` (${addOn.length || 0}m)`
-							}
+								let dimensions = ''
+								if (addOn.unitType === 'sqm') {
+									dimensions = ` (${(addOn.width || 0) / 1000}m × ${(addOn.height || 0) / 1000}m)`
+								} else if (addOn.unitType === 'linear') {
+									dimensions = ` (${addOn.length || 0}m)`
+								}
 
-							return (
-								<div key={addOn.id} className='flex justify-between items-start'>
-									<div className='flex-1'>
-										<div className='font-medium'>{addOn.name}</div>
-										<div className='text-sm text-muted-foreground'>
-											{addOn.quantity} × ${addOn.unitPrice.toFixed(2)} per {addOn.unitType}
-											{dimensions}
-										</div>
-										{addOn.description && <div className='text-xs text-muted-foreground mt-1'>{addOn.description}</div>}
-										{quoteData.gstEnabled && (
-											<div className='text-xs text-muted-foreground'>
-												Base: ${baseTotal.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
-											</div>
-										)}
-									</div>
-									<div className='font-semibold'>${totalWithGST.toFixed(2)}</div>
-								</div>
-							)
-						})}
-						{quoteData.customServices.map(service => {
-							const gstAmount = calculateCustomServiceGST(service, quoteData.gstEnabled, quoteData.gstRate)
-							const totalWithGST = calculateCustomServiceTotal(service, quoteData.gstEnabled, quoteData.gstRate)
-							return (
-								<div key={service.id} className='flex justify-between items-start'>
-									<div className='flex-1'>
-										<div className='font-medium'>{service.name}</div>
-										{service.description && <div className='text-sm text-muted-foreground'>{service.description}</div>}
-										{quoteData.gstEnabled && gstAmount > 0 && (
-											<div className='text-xs text-muted-foreground'>
-												Base: ${service.price.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
-											</div>
-										)}
-									</div>
-									<div className='font-semibold'>${totalWithGST.toFixed(2)}</div>
-								</div>
-							)
-						})}
+								return (
+									<Item key={addOn.id} variant='outline'>
+										<ItemContent>
+											<ItemTitle>{addOn.name}</ItemTitle>
+											<ItemDescription>
+												{addOn.quantity} × ${addOn.unitPrice.toFixed(2)} per {addOn.unitType}
+												{dimensions}
+												{addOn.description && <div className='mt-1'>{addOn.description}</div>}
+												{quoteData.gstEnabled && (
+													<div className='mt-1'>
+														Base: ${baseTotal.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
+													</div>
+												)}
+											</ItemDescription>
+										</ItemContent>
+										<ItemActions>
+											<div className='font-semibold'>${totalWithGST.toFixed(2)}</div>
+										</ItemActions>
+									</Item>
+								)
+							})}
+							{quoteData.customServices.map(service => {
+								const gstAmount = calculateCustomServiceGST(service, quoteData.gstEnabled, quoteData.gstRate)
+								const totalWithGST = calculateCustomServiceTotal(service, quoteData.gstEnabled, quoteData.gstRate)
+								return (
+									<Item key={service.id} variant='outline'>
+										<ItemContent>
+											<ItemTitle>{service.name}</ItemTitle>
+											{service.description && <ItemDescription>{service.description}</ItemDescription>}
+											{quoteData.gstEnabled && gstAmount > 0 && (
+												<ItemDescription>
+													Base: ${service.price.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
+												</ItemDescription>
+											)}
+										</ItemContent>
+										<ItemActions>
+											<div className='font-semibold'>${totalWithGST.toFixed(2)}</div>
+										</ItemActions>
+									</Item>
+								)
+							})}
+						</ItemGroup>
 					</CardContent>
 				</Card>
 			)}

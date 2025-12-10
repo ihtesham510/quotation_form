@@ -1,5 +1,5 @@
 import { AppSidebar } from '@/components/sidebar'
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { createFileRoute, Outlet, useMatchRoute } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/auth'
@@ -36,17 +36,19 @@ function RouteComponent() {
 	return (
 		<SidebarProvider defaultOpen={false}>
 			<AppSidebar items={items} />
-			<div className='flex flex-col w-full'>
-				<header className='base-padding flex justify-between items-center mt-2 py-2 w-full'>
-					<SidebarTrigger />
-					<Button variant='secondary' onClick={async () => await signOut()}>
-						Log Out
-					</Button>
-				</header>
-				<div className='p-4 md:p-8 mb-12'>
-					<Outlet />
+			<SidebarInset>
+				<div className='flex flex-col max-w-full'>
+					<header className='base-padding flex justify-between items-center mt-2 py-2 w-full'>
+						<SidebarTrigger />
+						<Button variant='secondary' onClick={async () => await signOut()}>
+							Log Out
+						</Button>
+					</header>
+					<div className='p-4 md:p-8 mb-12 max-w-8xl'>
+						<Outlet />
+					</div>
 				</div>
-			</div>
+			</SidebarInset>
 		</SidebarProvider>
 	)
 }

@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field, FieldGroup, FieldLabel, FieldContent, FieldError, FieldTitle } from '@/components/ui/field'
+import { InputGroup, InputGroupInput, InputGroupAddon } from '@/components/ui/input-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -283,109 +284,131 @@ export function Step2ProductSelection() {
 						</CardHeader>
 						<CardContent className='space-y-6'>
 							{/* Product Selection Row */}
-							<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-								<div className='space-y-2'>
-									<Label>Category</Label>
-									<CommandSelect
-										options={categoryOptions}
-										value={productInfo?.categoryId || ''}
-										onValueChange={categoryId => {
-											const firstProductInCategory = productDatabase.products.find(p => p.categoryId === categoryId)
-											if (firstProductInCategory) {
+							<FieldGroup className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+								<Field>
+									<FieldLabel>Category</FieldLabel>
+									<FieldContent>
+										<CommandSelect
+											options={categoryOptions}
+											value={productInfo?.categoryId || ''}
+											onValueChange={categoryId => {
+												const firstProductInCategory = productDatabase.products.find(p => p.categoryId === categoryId)
+												if (firstProductInCategory) {
+													updateProduct(product.id, {
+														productId: firstProductInCategory._id,
+													})
+												}
+											}}
+											placeholder='Select category...'
+											searchPlaceholder='Search categories...'
+											emptyMessage='No category found.'
+										/>
+									</FieldContent>
+								</Field>
+
+								<Field>
+									<FieldLabel>Product</FieldLabel>
+									<FieldContent>
+										<CommandSelect
+											options={getProductOptions(productInfo?.categoryId || productDatabase.categories[0]._id)}
+											value={product.productId}
+											onValueChange={productId => {
 												updateProduct(product.id, {
-													productId: firstProductInCategory._id,
+													productId: productId as Id<'products'>,
+												})
+											}}
+											placeholder='Select product...'
+											searchPlaceholder='Search products...'
+											emptyMessage='No product found.'
+										/>
+									</FieldContent>
+								</Field>
+
+								<Field>
+									<FieldLabel>Quantity</FieldLabel>
+									<FieldContent>
+										<Input
+											type='number'
+											min='1'
+											value={product.quantity}
+											onChange={e =>
+												updateProduct(product.id, {
+													quantity: Number.parseInt(e.target.value) || 1,
 												})
 											}
-										}}
-										placeholder='Select category...'
-										searchPlaceholder='Search categories...'
-										emptyMessage='No category found.'
-									/>
-								</div>
-
-								<div className='space-y-2'>
-									<Label>Product</Label>
-									<CommandSelect
-										options={getProductOptions(productInfo?.categoryId || productDatabase.categories[0]._id)}
-										value={product.productId}
-										onValueChange={productId => {
-											updateProduct(product.id, {
-												productId: productId as Id<'products'>,
-											})
-										}}
-										placeholder='Select product...'
-										searchPlaceholder='Search products...'
-										emptyMessage='No product found.'
-									/>
-								</div>
-
-								<div className='space-y-2'>
-									<Label>Quantity</Label>
-									<Input
-										type='number'
-										min='1'
-										value={product.quantity}
-										onChange={e =>
-											updateProduct(product.id, {
-												quantity: Number.parseInt(e.target.value) || 1,
-											})
-										}
-									/>
-								</div>
-							</div>
+										/>
+									</FieldContent>
+								</Field>
+							</FieldGroup>
 
 							{/* Dimensions Section */}
 							{(productInfo?.priceType === 'sqm' || productInfo?.priceType === 'matrix') && (
 								<div className='space-y-4'>
-									<div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
-										<div className='space-y-2'>
-											<Label>Width</Label>
-											<Input
-												type='number'
-												step='0.01'
-												min='0.001'
-												value={product.width}
-												onChange={e => {
-													updateProduct(product.id, {
-														width: Number(e.target.value),
-													})
-												}}
-												className={errors[`product${productIndex}Width`] ? 'border-red-500' : ''}
-											/>
-											{errors[`product${productIndex}Width`] && (
-												<p className='text-red-500 text-sm'>{errors[`product${productIndex}Width`]}</p>
-											)}
-										</div>
+									<FieldGroup className='grid grid-cols-1 md:grid-cols-4 gap-4'>
+										<Field data-invalid={!!errors[`product${productIndex}Width`]}>
+											<FieldLabel>Width</FieldLabel>
+											<FieldContent>
+												<Input
+													type='number'
+													step='0.01'
+													min='0.001'
+													value={product.width}
+													onChange={e => {
+														updateProduct(product.id, {
+															width: Number(e.target.value),
+														})
+													}}
+													aria-invalid={!!errors[`product${productIndex}Width`]}
+												/>
+												<FieldError
+													errors={
+														errors[`product${productIndex}Width`]
+															? [{ message: errors[`product${productIndex}Width`] }]
+															: undefined
+													}
+												/>
+											</FieldContent>
+										</Field>
 
-										<div className='space-y-2'>
-											<Label>Height </Label>
-											<Input
-												type='number'
-												step='0.01'
-												min='0.01'
-												value={product.height}
-												onChange={e => {
-													updateProduct(product.id, {
-														height: Number.parseFloat(e.target.value),
-													})
-												}}
-												className={errors[`product${productIndex}Height`] ? 'border-red-500' : ''}
-											/>
-											{errors[`product${productIndex}Height`] && (
-												<p className='text-red-500 text-sm'>{errors[`product${productIndex}Height`]}</p>
-											)}
-										</div>
+										<Field data-invalid={!!errors[`product${productIndex}Height`]}>
+											<FieldLabel>Height</FieldLabel>
+											<FieldContent>
+												<Input
+													type='number'
+													step='0.01'
+													min='0.01'
+													value={product.height}
+													onChange={e => {
+														updateProduct(product.id, {
+															height: Number.parseFloat(e.target.value),
+														})
+													}}
+													aria-invalid={!!errors[`product${productIndex}Height`]}
+												/>
+												<FieldError
+													errors={
+														errors[`product${productIndex}Height`]
+															? [{ message: errors[`product${productIndex}Height`] }]
+															: undefined
+													}
+												/>
+											</FieldContent>
+										</Field>
 
 										{productInfo?.priceType === 'sqm' && (
-											<div className='space-y-2'>
-												<Label>Area</Label>
-												<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-													<Calculator className='w-4 h-4 mr-2' />
-													{sqm.toFixed(2)} sqm
-												</div>
-											</div>
+											<Field>
+												<FieldLabel>Area</FieldLabel>
+												<FieldContent>
+													<InputGroup>
+														<InputGroupAddon align='inline-start'>
+															<Calculator />
+														</InputGroupAddon>
+														<InputGroupInput readOnly value={`${sqm.toFixed(2)} sqm`} />
+													</InputGroup>
+												</FieldContent>
+											</Field>
 										)}
-									</div>
+									</FieldGroup>
 
 									{/* Matrix Pricing Validation */}
 									{productInfo?.priceType === 'matrix' && matrixStatus && (
@@ -404,34 +427,44 @@ export function Step2ProductSelection() {
 							{/* Linear Meter Dimensions Section */}
 							{productInfo?.priceType === 'linear_meter' && (
 								<div className='space-y-4'>
-									<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-										<div className='space-y-2'>
-											<Label>Linear Meters (mm) </Label>
-											<Input
-												type='number'
-												step='0.01'
-												min='0.001'
-												value={product.width}
-												onChange={e => {
-													updateProduct(product.id, {
-														width: Number.parseFloat(e.target.value),
-													})
-												}}
-												className={errors[`product${productIndex}Width`] ? 'border-red-500' : ''}
-											/>
-											{errors[`product${productIndex}Width`] && (
-												<p className='text-red-500 text-sm'>{errors[`product${productIndex}Width`]}</p>
-											)}
-										</div>
+									<FieldGroup className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+										<Field data-invalid={!!errors[`product${productIndex}Width`]}>
+											<FieldLabel>Linear Meters (mm)</FieldLabel>
+											<FieldContent>
+												<Input
+													type='number'
+													step='0.01'
+													min='0.001'
+													value={product.width}
+													onChange={e => {
+														updateProduct(product.id, {
+															width: Number.parseFloat(e.target.value),
+														})
+													}}
+													aria-invalid={!!errors[`product${productIndex}Width`]}
+												/>
+												<FieldError
+													errors={
+														errors[`product${productIndex}Width`]
+															? [{ message: errors[`product${productIndex}Width`] }]
+															: undefined
+													}
+												/>
+											</FieldContent>
+										</Field>
 
-										<div className='space-y-2'>
-											<Label>Total Length</Label>
-											<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-												<Calculator className='w-4 h-4 mr-2' />
-												{product.width}
-											</div>
-										</div>
-									</div>
+										<Field>
+											<FieldLabel>Total Length</FieldLabel>
+											<FieldContent>
+												<InputGroup>
+													<InputGroupAddon align='inline-start'>
+														<Calculator />
+													</InputGroupAddon>
+													<InputGroupInput readOnly value={product.width.toString()} />
+												</InputGroup>
+											</FieldContent>
+										</Field>
+									</FieldGroup>
 
 									<Alert>
 										<AlertDescription>
@@ -453,8 +486,8 @@ export function Step2ProductSelection() {
 
 							{/* Optional Add-ons Section - FIXED VERSION */}
 							{productInfo?.addOns && productInfo.addOns.some(addon => !addon.hide) && (
-								<div className='space-y-3'>
-									<Label className='text-base font-semibold'>Optional Add-ons</Label>
+								<FieldGroup className='space-y-3'>
+									<FieldTitle className='text-base font-semibold'>Optional Add-ons</FieldTitle>
 									<div className='space-y-2 border rounded-md p-4 bg-muted/30'>
 										{productInfo.addOns
 											.filter(addon => !addon.required)
@@ -491,22 +524,23 @@ export function Step2ProductSelection() {
 															: `+$${displayPrice.toFixed(2)}`
 
 												return (
-													<div
+													<Field
 														key={addon.name}
-														className='flex items-center justify-between p-3 rounded-md hover:bg-background transition-colors'
+														orientation='horizontal'
+														className='p-3 rounded-md hover:bg-background transition-colors'
 													>
-														<div className='flex-1 mr-4'>
-															<Label
+														<FieldContent className='flex-1 mr-4'>
+															<FieldLabel
 																htmlFor={`addon-${product.id}-${addon.name}`}
 																className='cursor-pointer font-medium'
 															>
 																{addon.name}
-															</Label>
+															</FieldLabel>
 															{addon.description && (
 																<p className='text-sm text-muted-foreground mt-1'>{addon.description}</p>
 															)}
 															<p className='text-sm font-semibold text-primary mt-1'>{priceDisplay}</p>
-														</div>
+														</FieldContent>
 														<Switch
 															id={`addon-${product.id}-${addon.name}`}
 															checked={isSelected}
@@ -566,58 +600,63 @@ export function Step2ProductSelection() {
 																	}),
 																}))
 															}}
-														/>{' '}
-													</div>
+														/>
+													</Field>
 												)
 											})}
 									</div>
-								</div>
+								</FieldGroup>
 							)}
 
-							{/* Product Details */}
-							<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-								<div className='space-y-2'>
-									<Label>Color/Finish</Label>
-									<Input value={product.color} onChange={e => updateProduct(product.id, { color: e.target.value })} />
-								</div>
+							<FieldGroup className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+								<Field>
+									<FieldLabel>Color/Finish</FieldLabel>
+									<FieldContent>
+										<Input value={product.color} onChange={e => updateProduct(product.id, { color: e.target.value })} />
+									</FieldContent>
+								</Field>
 
-								<div className='space-y-2'>
-									<Label>Control Type</Label>
-									<Select
-										value={product.controlType}
-										onValueChange={value => updateProduct(product.id, { controlType: value })}
-									>
-										<SelectTrigger>
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											{controlTypes.map(type => (
-												<SelectItem key={type} value={type}>
-													{type}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-								</div>
-							</div>
+								<Field>
+									<FieldLabel>Control Type</FieldLabel>
+									<FieldContent>
+										<Select
+											value={product.controlType}
+											onValueChange={value => updateProduct(product.id, { controlType: value })}
+										>
+											<SelectTrigger>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+												{controlTypes.map(type => (
+													<SelectItem key={type} value={type}>
+														{type}
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+									</FieldContent>
+								</Field>
+							</FieldGroup>
 
 							{/* Notes */}
-							<div className='space-y-2'>
-								<Label htmlFor={`notes-${product.id}`}>Notes</Label>
-								<Textarea
-									id={`notes-${product.id}`}
-									value={product.specialFeatures}
-									onChange={e =>
-										updateProduct(product.id, {
-											specialFeatures: e.target.value,
-										})
-									}
-									placeholder='Any special requirements or notes...'
-								/>
-							</div>
+							<Field>
+								<FieldLabel htmlFor={`notes-${product.id}`}>Notes</FieldLabel>
+								<FieldContent>
+									<Textarea
+										id={`notes-${product.id}`}
+										value={product.specialFeatures}
+										onChange={e =>
+											updateProduct(product.id, {
+												specialFeatures: e.target.value,
+											})
+										}
+										placeholder='Any special requirements or notes...'
+									/>
+								</FieldContent>
+							</Field>
 
 							{/* Installation Checkbox */}
-							<div className='flex items-center space-x-2'>
+							<Field orientation='horizontal'>
 								<Checkbox
 									id={`installation-${product.id}`}
 									checked={product.installation}
@@ -627,10 +666,9 @@ export function Step2ProductSelection() {
 										})
 									}
 								/>
-								<Label htmlFor={`installation-${product.id}`}>Requires Installation</Label>
-							</div>
+								<FieldLabel htmlFor={`installation-${product.id}`}>Requires Installation</FieldLabel>
+							</Field>
 
-							{/* Special Conditions */}
 							{productInfo?.specialConditions && (
 								<Alert>
 									<AlertDescription>

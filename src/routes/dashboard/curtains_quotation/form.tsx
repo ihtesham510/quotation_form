@@ -94,39 +94,31 @@ function RouteComponent() {
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-			<div className='grid space-y-4'>
-				<div>
-					<h1 className='title'>Curtains Form</h1>
-					<p className='description'>
-						Create your custom curtain quotation in just a few steps. Enter your details, calculate the cost, and
-						download your personalized quote as a PDF instantly.
-					</p>
-				</div>
-				<CurtainsQuotationContextProvider>
-					<CurtainsForm
-						onGeneratePDF={async data => {
-							const blob = await generateQuotePDF(data)
-							return openPdf(blob)
-						}}
-						onSaveQuote={async data => {
-							if (user) {
-								toast.promise(
-									async () =>
-										await saveQuote({
-											userId: user._id,
-											...data,
-										}),
-									{
-										success: 'Quote Saved Successfully',
-										error: 'Error while saving quote.',
-									},
-								)
-							}
-						}}
-						onEmail={handleEmail}
-					/>
-				</CurtainsQuotationContextProvider>
-			</div>
+
+			<CurtainsQuotationContextProvider>
+				<CurtainsForm
+					onGeneratePDF={async data => {
+						const blob = await generateQuotePDF(data)
+						return openPdf(blob)
+					}}
+					onSaveQuote={async data => {
+						if (user) {
+							toast.promise(
+								async () =>
+									await saveQuote({
+										userId: user._id,
+										...data,
+									}),
+								{
+									success: 'Quote Saved Successfully',
+									error: 'Error while saving quote.',
+								},
+							)
+						}
+					}}
+					onEmail={handleEmail}
+				/>
+			</CurtainsQuotationContextProvider>
 		</React.Fragment>
 	)
 }

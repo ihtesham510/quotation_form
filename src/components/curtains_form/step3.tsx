@@ -1,10 +1,12 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field, FieldGroup, FieldLabel, FieldContent } from '@/components/ui/field'
+import { InputGroup, InputGroupInput, InputGroupAddon } from '@/components/ui/input-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Item, ItemGroup, ItemHeader, ItemContent, ItemTitle, ItemActions } from '@/components/ui/item'
 import { Plus, Trash2, Calculator } from 'lucide-react'
 import type { AddOn, CustomService } from './types'
 import { unitTypes } from './data'
@@ -98,59 +100,66 @@ export function Step3AddonsServices() {
 					</div>
 				</CardHeader>
 				<CardContent className='space-y-4'>
-					{quoteData.customServices.map(service => (
-						<div key={service.id} className='border rounded-lg p-4 space-y-4'>
-							<div className='flex justify-between items-start'>
-								<h4 className='font-medium'>Custom Service</h4>
-								<Button
-									variant='outline'
-									size='sm'
-									onClick={() => removeCustomService(service.id)}
-									className='text-red-600 hover:text-red-700'
-								>
-									<Trash2 className='w-4 h-4' />
-								</Button>
-							</div>
+					<ItemGroup>
+						{quoteData.customServices.map(service => (
+							<Item key={service.id} variant='outline' className='p-4'>
+								<ItemHeader>
+									<ItemTitle>Custom Service</ItemTitle>
+									<ItemActions>
+										<Button
+											variant='outline'
+											size='sm'
+											onClick={() => removeCustomService(service.id)}
+											className='text-red-600 hover:text-red-700'
+										>
+											<Trash2 className='w-4 h-4' />
+										</Button>
+									</ItemActions>
+								</ItemHeader>
+								<ItemContent className='space-y-4'>
+									<FieldGroup className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+										<Field>
+											<FieldLabel>Service Name *</FieldLabel>
 
-							<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-								<div className='space-y-2'>
-									<Label>Service Name *</Label>
-									<Input
-										value={service.name}
-										onChange={e => updateCustomService(service.id, { name: e.target.value })}
-										placeholder='e.g., Express Delivery, Installation'
-									/>
-								</div>
-								<div className='space-y-2'>
-									<Label>Price ($) *</Label>
-									<Input
-										type='number'
-										step='0.01'
-										min='0'
-										value={service.price}
-										onChange={e =>
-											updateCustomService(service.id, {
-												price: Number.parseFloat(e.target.value) || 0,
-											})
-										}
-										placeholder='Enter price'
-									/>
-								</div>
-							</div>
-							<div className='space-y-2'>
-								<Label>Description</Label>
-								<Textarea
-									value={service.description}
-									onChange={e =>
-										updateCustomService(service.id, {
-											description: e.target.value,
-										})
-									}
-									placeholder='Optional description for the service'
-								/>
-							</div>
-						</div>
-					))}
+											<Input
+												value={service.name}
+												onChange={e => updateCustomService(service.id, { name: e.target.value })}
+												placeholder='e.g., Express Delivery, Installation'
+											/>
+										</Field>
+										<Field>
+											<FieldLabel>Price ($) *</FieldLabel>
+
+											<Input
+												type='number'
+												step='0.01'
+												min='0'
+												value={service.price}
+												onChange={e =>
+													updateCustomService(service.id, {
+														price: Number.parseFloat(e.target.value) || 0,
+													})
+												}
+												placeholder='Enter price'
+											/>
+										</Field>
+									</FieldGroup>
+									<Field>
+										<FieldLabel>Description</FieldLabel>
+										<Textarea
+											value={service.description}
+											onChange={e =>
+												updateCustomService(service.id, {
+													description: e.target.value,
+												})
+											}
+											placeholder='Optional description for the service'
+										/>
+									</Field>
+								</ItemContent>
+							</Item>
+						))}
+					</ItemGroup>
 					{quoteData.customServices.length === 0 && (
 						<div className='text-center py-8 text-muted-foreground'>No custom services added.</div>
 					)}
@@ -162,7 +171,7 @@ export function Step3AddonsServices() {
 					<CardTitle className='text-base'>GST Configuration</CardTitle>
 				</CardHeader>
 				<CardContent className='space-y-4'>
-					<div className='flex items-center space-x-2'>
+					<Field orientation='horizontal'>
 						<Checkbox
 							id='gstEnabled'
 							checked={quoteData.gstEnabled}
@@ -173,31 +182,33 @@ export function Step3AddonsServices() {
 								}))
 							}
 						/>
-						<Label htmlFor='gstEnabled'>Apply GST to this quote</Label>
-					</div>
+						<FieldLabel htmlFor='gstEnabled'>Apply GST to this quote</FieldLabel>
+					</Field>
 
 					{quoteData.gstEnabled && (
-						<div className='space-y-2'>
-							<Label htmlFor='gstRate'>GST Rate (%)</Label>
-							<Input
-								id='gstRate'
-								type='number'
-								step='0.1'
-								min='0'
-								max='100'
-								value={quoteData.gstRate}
-								onChange={e =>
-									setQuoteData(prev => ({
-										...prev,
-										gstRate: Number.parseFloat(e.target.value) || 0,
-									}))
-								}
-								placeholder='Enter GST rate (e.g., 10)'
-							/>
-							<p className='text-sm text-muted-foreground'>
-								GST will be calculated on the total amount after tax and discount
-							</p>
-						</div>
+						<Field>
+							<FieldLabel htmlFor='gstRate'>GST Rate (%)</FieldLabel>
+							<FieldContent>
+								<Input
+									id='gstRate'
+									type='number'
+									step='0.1'
+									min='0'
+									max='100'
+									value={quoteData.gstRate}
+									onChange={e =>
+										setQuoteData(prev => ({
+											...prev,
+											gstRate: Number.parseFloat(e.target.value) || 0,
+										}))
+									}
+									placeholder='Enter GST rate (e.g., 10)'
+								/>
+								<p className='text-sm text-muted-foreground'>
+									GST will be calculated on the total amount after tax and discount
+								</p>
+							</FieldContent>
+						</Field>
 					)}
 				</CardContent>
 			</Card>
@@ -213,186 +224,220 @@ export function Step3AddonsServices() {
 					</div>
 				</CardHeader>
 				<CardContent className='space-y-4'>
-					{quoteData.addOns.map(addOn => {
-						const baseTotal =
-							addOn.unitPrice *
-							addOn.quantity *
-							(addOn.unitType === 'sqm'
-								? ((addOn.width || 0) / 1000) * ((addOn.height || 0) / 1000)
-								: addOn.unitType === 'linear'
-									? (addOn.length || 0) / 1000
-									: 1)
-						const gstAmount = calculateAddOnGST(addOn, quoteData.gstEnabled, quoteData.gstRate)
-						const totalWithGST = calculateAddOnTotal(addOn, quoteData.gstEnabled, quoteData.gstRate)
-						return (
-							<div key={addOn.id} className='border rounded-lg p-4 space-y-4'>
-								<div className='flex justify-between items-start'>
-									<h4 className='font-medium'>Custom Item</h4>
-									<Button
-										variant='outline'
-										size='sm'
-										onClick={() => removeAddOn(addOn.id)}
-										className='text-red-600 hover:text-red-700'
-									>
-										<Trash2 className='w-4 h-4' />
-									</Button>
-								</div>
+					<ItemGroup>
+						{quoteData.addOns.map(addOn => {
+							const baseTotal =
+								addOn.unitPrice *
+								addOn.quantity *
+								(addOn.unitType === 'sqm'
+									? ((addOn.width || 0) / 1000) * ((addOn.height || 0) / 1000)
+									: addOn.unitType === 'linear'
+										? (addOn.length || 0) / 1000
+										: 1)
+							const gstAmount = calculateAddOnGST(addOn, quoteData.gstEnabled, quoteData.gstRate)
+							const totalWithGST = calculateAddOnTotal(addOn, quoteData.gstEnabled, quoteData.gstRate)
+							return (
+								<Item key={addOn.id} variant='outline' className='p-4'>
+									<ItemHeader>
+										<ItemTitle>Custom Item</ItemTitle>
+										<ItemActions>
+											<Button
+												variant='outline'
+												size='sm'
+												onClick={() => removeAddOn(addOn.id)}
+												className='text-red-600 hover:text-red-700'
+											>
+												<Trash2 className='w-4 h-4' />
+											</Button>
+										</ItemActions>
+									</ItemHeader>
+									<ItemContent className='space-y-4'>
+										<FieldGroup className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+											<Field>
+												<FieldLabel>Item Name *</FieldLabel>
+												<FieldContent>
+													<Input
+														value={addOn.name}
+														onChange={e => updateAddOn(addOn.id, { name: e.target.value })}
+														placeholder='Enter item name'
+													/>
+												</FieldContent>
+											</Field>
 
-								<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-									<div className='space-y-2'>
-										<Label>Item Name *</Label>
-										<Input
-											value={addOn.name}
-											onChange={e => updateAddOn(addOn.id, { name: e.target.value })}
-											placeholder='Enter item name'
-										/>
-									</div>
+											<Field>
+												<FieldLabel>Unit Type</FieldLabel>
+												<FieldContent>
+													<Select
+														value={addOn.unitType}
+														onValueChange={value =>
+															updateAddOn(addOn.id, {
+																unitType: value as 'each' | 'sqm' | 'linear',
+															})
+														}
+													>
+														<SelectTrigger className='w-full'>
+															<SelectValue />
+														</SelectTrigger>
+														<SelectContent>
+															{unitTypes.map(type => (
+																<SelectItem key={type} value={type}>
+																	{type === 'each' ? 'Each' : type === 'sqm' ? 'Square Meter' : 'Linear Meter'}
+																</SelectItem>
+															))}
+														</SelectContent>
+													</Select>
+												</FieldContent>
+											</Field>
+										</FieldGroup>
 
-									<div className='space-y-2'>
-										<Label>Unit Type</Label>
-										<Select
-											value={addOn.unitType}
-											onValueChange={value =>
-												updateAddOn(addOn.id, {
-													unitType: value as 'each' | 'sqm' | 'linear',
-												})
-											}
-										>
-											<SelectTrigger className='w-full'>
-												<SelectValue />
-											</SelectTrigger>
-											<SelectContent>
-												{unitTypes.map(type => (
-													<SelectItem key={type} value={type}>
-														{type === 'each' ? 'Each' : type === 'sqm' ? 'Square Meter' : 'Linear Meter'}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-									</div>
-								</div>
+										{addOn.unitType === 'sqm' && (
+											<FieldGroup className='grid grid-cols-1 md:grid-cols-4 gap-4'>
+												<Field>
+													<FieldLabel>Width</FieldLabel>
+													<FieldContent>
+														<Input
+															type='number'
+															step='0.01'
+															min='0'
+															value={addOn.width ?? 0}
+															onChange={e =>
+																updateAddOn(addOn.id, {
+																	width: Number.parseFloat(e.target.value) || 0,
+																})
+															}
+														/>
+													</FieldContent>
+												</Field>
+												<Field>
+													<FieldLabel>Height</FieldLabel>
+													<FieldContent>
+														<Input
+															type='number'
+															step='0.01'
+															min='0'
+															value={addOn.height || 0}
+															onChange={e =>
+																updateAddOn(addOn.id, {
+																	height: Number.parseFloat(e.target.value) || 0,
+																})
+															}
+														/>
+													</FieldContent>
+												</Field>
 
-								{addOn.unitType === 'sqm' && (
-									<div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
-										<div className='space-y-2'>
-											<Label>Width</Label>
-											<Input
-												type='number'
-												step='0.01'
-												min='0'
-												value={addOn.width ?? 0}
-												onChange={e =>
-													updateAddOn(addOn.id, {
-														width: Number.parseFloat(e.target.value) || 0,
-													})
-												}
-											/>
-										</div>
-										<div className='space-y-2'>
-											<Label>Height</Label>
-											<Input
-												type='number'
-												step='0.01'
-												min='0'
-												value={addOn.height || 0}
-												onChange={e =>
-													updateAddOn(addOn.id, {
-														height: Number.parseFloat(e.target.value) || 0,
-													})
-												}
-											/>
-										</div>
+												<Field>
+													<FieldLabel>Area</FieldLabel>
+													<FieldContent>
+														<InputGroup>
+															<InputGroupAddon align='inline-start'>
+																<Calculator />
+															</InputGroupAddon>
+															<InputGroupInput
+																readOnly
+																value={`${(((addOn.width ?? 0) / 1000) * ((addOn.height ?? 0) / 1000)).toFixed(2)} sqm`}
+															/>
+														</InputGroup>
+													</FieldContent>
+												</Field>
+											</FieldGroup>
+										)}
 
-										<div className='space-y-2'>
-											<Label>Area</Label>
-											<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-												<Calculator className='w-4 h-4 mr-2' />
-												{(((addOn.width ?? 0) / 1000) * ((addOn.height ?? 0) / 1000)).toFixed(2)} sqm
+										{addOn.unitType === 'linear' && (
+											<FieldGroup className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+												<Field>
+													<FieldLabel>Length</FieldLabel>
+													<FieldContent>
+														<Input
+															type='number'
+															step='0.01'
+															min='0'
+															value={addOn.length || 0}
+															onChange={e =>
+																updateAddOn(addOn.id, {
+																	length: Number.parseFloat(e.target.value) || 0,
+																})
+															}
+														/>
+													</FieldContent>
+												</Field>
+												<Field>
+													<FieldLabel>Total Length</FieldLabel>
+													<FieldContent>
+														<InputGroup>
+															<InputGroupAddon align='inline-start'>
+																<Calculator />
+															</InputGroupAddon>
+															<InputGroupInput readOnly value={`${(addOn.length || 0).toFixed(2)} linear m`} />
+														</InputGroup>
+													</FieldContent>
+												</Field>
+											</FieldGroup>
+										)}
+
+										<Field>
+											<FieldLabel>Description</FieldLabel>
+											<FieldContent>
+												<Textarea
+													value={addOn.description}
+													onChange={e => updateAddOn(addOn.id, { description: e.target.value })}
+													placeholder='Optional description'
+												/>
+											</FieldContent>
+										</Field>
+
+										<FieldGroup className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+											<Field>
+												<FieldLabel>Unit Price ($)</FieldLabel>
+												<FieldContent>
+													<Input
+														type='number'
+														step='0.01'
+														min='0'
+														value={addOn.unitPrice}
+														onChange={e =>
+															updateAddOn(addOn.id, {
+																unitPrice: Number.parseFloat(e.target.value) || 0,
+															})
+														}
+													/>
+												</FieldContent>
+											</Field>
+
+											<Field>
+												<FieldLabel>Quantity</FieldLabel>
+												<FieldContent>
+													<Input
+														type='number'
+														min='1'
+														value={addOn.quantity}
+														onChange={e =>
+															updateAddOn(addOn.id, {
+																quantity: Number.parseInt(e.target.value) || 1,
+															})
+														}
+													/>
+												</FieldContent>
+											</Field>
+
+											<Field>
+												<FieldLabel>Calculated Total</FieldLabel>
+												<FieldContent>
+													<InputGroup>
+														<InputGroupInput readOnly value={`$${totalWithGST.toFixed(2)}`} />
+													</InputGroup>
+												</FieldContent>
+											</Field>
+										</FieldGroup>
+										{quoteData.gstEnabled && gstAmount > 0 && (
+											<div className='text-sm text-muted-foreground text-right'>
+												Base: ${baseTotal.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
 											</div>
-										</div>
-									</div>
-								)}
-
-								{addOn.unitType === 'linear' && (
-									<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-										<div className='space-y-2'>
-											<Label>Length</Label>
-											<Input
-												type='number'
-												step='0.01'
-												min='0'
-												value={addOn.length || 0}
-												onChange={e =>
-													updateAddOn(addOn.id, {
-														length: Number.parseFloat(e.target.value) || 0,
-													})
-												}
-											/>
-										</div>
-										<div className='space-y-2'>
-											<Label>Total Length</Label>
-											<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-												<Calculator className='w-4 h-4 mr-2' />
-												{(addOn.length || 0).toFixed(2)} linear m
-											</div>
-										</div>
-									</div>
-								)}
-
-								<div className='space-y-2'>
-									<Label>Description</Label>
-									<Textarea
-										value={addOn.description}
-										onChange={e => updateAddOn(addOn.id, { description: e.target.value })}
-										placeholder='Optional description'
-									/>
-								</div>
-
-								<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-									<div className='space-y-2'>
-										<Label>Unit Price ($)</Label>
-										<Input
-											type='number'
-											step='0.01'
-											min='0'
-											value={addOn.unitPrice}
-											onChange={e =>
-												updateAddOn(addOn.id, {
-													unitPrice: Number.parseFloat(e.target.value) || 0,
-												})
-											}
-										/>
-									</div>
-
-									<div className='space-y-2'>
-										<Label>Quantity</Label>
-										<Input
-											type='number'
-											min='1'
-											value={addOn.quantity}
-											onChange={e =>
-												updateAddOn(addOn.id, {
-													quantity: Number.parseInt(e.target.value) || 1,
-												})
-											}
-										/>
-									</div>
-
-									<div className='space-y-2'>
-										<Label>Calculated Total</Label>
-										<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-											${totalWithGST.toFixed(2)}
-										</div>
-									</div>
-								</div>
-								{quoteData.gstEnabled && gstAmount > 0 && (
-									<div className='text-sm text-muted-foreground text-right'>
-										Base: ${baseTotal.toFixed(2)} + GST: ${gstAmount.toFixed(2)}
-									</div>
-								)}
-							</div>
-						)
-					})}
+										)}
+									</ItemContent>
+								</Item>
+							)
+						})}
+					</ItemGroup>
 
 					{quoteData.addOns.length === 0 && (
 						<div className='text-center py-8 text-muted-foreground'>No additional items added.</div>

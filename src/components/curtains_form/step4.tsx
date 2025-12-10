@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field, FieldGroup, FieldLabel, FieldContent } from '@/components/ui/field'
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -25,7 +26,7 @@ export function Step4PricingDiscounts() {
 					<CardTitle className='text-base'>Add Markup </CardTitle>
 				</CardHeader>
 				<CardContent className='space-y-4'>
-					<div className='flex items-center space-x-2'>
+					<Field orientation='horizontal'>
 						<Checkbox
 							id='markupEnabled'
 							checked={quoteData.markupEnabled}
@@ -36,17 +37,78 @@ export function Step4PricingDiscounts() {
 								}))
 							}
 						/>
-						<Label htmlFor='markupEnabled'>Apply Markup to Products</Label>
-					</div>
+						<FieldLabel htmlFor='markupEnabled'>Apply Markup to Products</FieldLabel>
+					</Field>
 
 					{quoteData.markupEnabled && (
-						<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-							<div className='space-y-2'>
-								<Label>Markup Type</Label>
+						<FieldGroup className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+							<Field>
+								<FieldLabel>Markup Type</FieldLabel>
+								<FieldContent>
+									<Select
+										value={quoteData.markupType}
+										onValueChange={(value: 'percentage' | 'fixed') =>
+											setQuoteData(prev => ({ ...prev, markupType: value }))
+										}
+									>
+										<SelectTrigger className='w-full'>
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value='percentage'>Percentage (%)</SelectItem>
+											<SelectItem value='fixed'>Fixed Amount ($)</SelectItem>
+										</SelectContent>
+									</Select>
+								</FieldContent>
+							</Field>
+
+							<Field>
+								<FieldLabel>Markup Value {quoteData.markupType === 'percentage' ? '(%)' : '($)'}</FieldLabel>
+								<FieldContent>
+									<Input
+										type='number'
+										step={quoteData.markupType === 'percentage' ? '0.1' : '0.01'}
+										min='0'
+										value={quoteData.markupValue}
+										onChange={e =>
+											setQuoteData(prev => ({
+												...prev,
+												markupValue: Number.parseFloat(e.target.value) || 0,
+											}))
+										}
+									/>
+								</FieldContent>
+							</Field>
+
+							<Field>
+								<FieldLabel>Total Markup</FieldLabel>
+								<FieldContent>
+									<InputGroup>
+										<InputGroupInput
+											readOnly
+											value={`+$${calculateTotalMarkup(quoteData, productDatabase).toFixed(2)}`}
+										/>
+									</InputGroup>
+								</FieldContent>
+							</Field>
+						</FieldGroup>
+					)}
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader>
+					<CardTitle className='text-base'>Add Discount</CardTitle>
+				</CardHeader>
+				<CardContent className='space-y-4'>
+					<FieldGroup className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+						<Field>
+							<FieldLabel>Discount Type</FieldLabel>
+							<FieldContent>
 								<Select
-									value={quoteData.markupType}
+									value={quoteData.discountType}
 									onValueChange={(value: 'percentage' | 'fixed') =>
-										setQuoteData(prev => ({ ...prev, markupType: value }))
+										setQuoteData(prev => ({ ...prev, discountType: value }))
 									}
 								>
 									<SelectTrigger className='w-full'>
@@ -57,98 +119,53 @@ export function Step4PricingDiscounts() {
 										<SelectItem value='fixed'>Fixed Amount ($)</SelectItem>
 									</SelectContent>
 								</Select>
-							</div>
+							</FieldContent>
+						</Field>
 
-							<div className='space-y-2'>
-								<Label>Markup Value {quoteData.markupType === 'percentage' ? '(%)' : '($)'}</Label>
+						<Field>
+							<FieldLabel>Discount Value {quoteData.discountType === 'percentage' ? '(%)' : '($)'}</FieldLabel>
+							<FieldContent>
 								<Input
 									type='number'
-									step={quoteData.markupType === 'percentage' ? '0.1' : '0.01'}
+									step='0.01'
 									min='0'
-									value={quoteData.markupValue}
+									max={quoteData.discountType === 'percentage' ? '100' : undefined}
+									value={quoteData.discountValue}
 									onChange={e =>
 										setQuoteData(prev => ({
 											...prev,
-											markupValue: Number.parseFloat(e.target.value) || 0,
+											discountValue: Number.parseFloat(e.target.value) || 0,
 										}))
 									}
 								/>
-							</div>
+							</FieldContent>
+						</Field>
 
-							<div className='space-y-2'>
-								<Label>Total Markup</Label>
-								<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-									+$
-									{calculateTotalMarkup(quoteData, productDatabase).toFixed(2)}
-								</div>
-							</div>
-						</div>
-					)}
-				</CardContent>
-			</Card>
+						<Field>
+							<FieldLabel>Discount Amount</FieldLabel>
+							<FieldContent>
+								<InputGroup>
+									<InputGroupInput readOnly value={`-$${calculateDiscount(quoteData, productDatabase).toFixed(2)}`} />
+								</InputGroup>
+							</FieldContent>
+						</Field>
+					</FieldGroup>
 
-			<Card>
-				<CardHeader>
-					<CardTitle className='text-base'>Add Discount</CardTitle>
-				</CardHeader>
-				<CardContent className='space-y-4'>
-					<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-						<div className='space-y-2'>
-							<Label>Discount Type</Label>
-							<Select
-								value={quoteData.discountType}
-								onValueChange={(value: 'percentage' | 'fixed') =>
-									setQuoteData(prev => ({ ...prev, discountType: value }))
-								}
-							>
-								<SelectTrigger className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='percentage'>Percentage (%)</SelectItem>
-									<SelectItem value='fixed'>Fixed Amount ($)</SelectItem>
-								</SelectContent>
-							</Select>
-						</div>
-
-						<div className='space-y-2'>
-							<Label>Discount Value {quoteData.discountType === 'percentage' ? '(%)' : '($)'}</Label>
+					<Field>
+						<FieldLabel>Discount Reason</FieldLabel>
+						<FieldContent>
 							<Input
-								type='number'
-								step='0.01'
-								min='0'
-								max={quoteData.discountType === 'percentage' ? '100' : undefined}
-								value={quoteData.discountValue}
+								value={quoteData.discountReason}
 								onChange={e =>
 									setQuoteData(prev => ({
 										...prev,
-										discountValue: Number.parseFloat(e.target.value) || 0,
+										discountReason: e.target.value,
 									}))
 								}
+								placeholder='Reason for discount (optional)'
 							/>
-						</div>
-
-						<div className='space-y-2'>
-							<Label>Discount Amount</Label>
-							<div className='flex items-center h-10 px-3 border rounded-md bg-muted'>
-								-${calculateDiscount(quoteData, productDatabase).toFixed(2)}
-							</div>
-						</div>
-					</div>
-
-					<div className='space-y-2'>
-						<Label>Discount Reason</Label>
-						<Input
-							value={quoteData.discountReason}
-							onChange={e =>
-								setQuoteData(prev => ({
-									...prev,
-									discountReason: e.target.value,
-								}))
-							}
-							placeholder='Reason for discount (optional)'
-						/>
-					</div>
+						</FieldContent>
+					</Field>
 				</CardContent>
 			</Card>
 

@@ -1,11 +1,21 @@
-import React, { useState, Children, useRef, useLayoutEffect, type HTMLAttributes, type ReactNode } from 'react'
+import React, {
+	useState,
+	Children,
+	useRef,
+	useLayoutEffect,
+	type HTMLAttributes,
+	type ReactNode,
+	useEffect,
+} from 'react'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 
 interface StepperProps extends HTMLAttributes<HTMLDivElement> {
 	children: ReactNode
 	initialStep?: number
+	stepperTitle?: ReactNode
 	onStepChange?: (step: number) => void
 	onFinalStepCompleted?: () => void
+	validateStep?: (step: number) => boolean
 	stepCircleContainerClassName?: string
 	stepContainerClassName?: string
 	contentClassName?: string
@@ -27,6 +37,7 @@ export default function Stepper({
 	initialStep = 1,
 	onStepChange = () => {},
 	onFinalStepCompleted = () => {},
+	validateStep,
 	stepCircleContainerClassName = '',
 	stepContainerClassName = '',
 	contentClassName = '',
@@ -46,6 +57,10 @@ export default function Stepper({
 	const isCompleted = currentStep > totalSteps
 	const isLastStep = currentStep === totalSteps
 
+	useEffect(() => {
+		setCurrentStep(initialStep)
+	}, [initialStep])
+
 	const updateStep = (newStep: number) => {
 		setCurrentStep(newStep)
 		if (newStep > totalSteps) {
@@ -64,25 +79,49 @@ export default function Stepper({
 
 	const handleNext = () => {
 		if (!isLastStep) {
+			if (validateStep?.(currentStep) === false) {
+				return
+			}
 			setDirection(1)
 			updateStep(currentStep + 1)
 		}
 	}
 
 	const handleComplete = () => {
+		if (validateStep?.(currentStep) === false) {
+			return
+		}
 		setDirection(1)
 		updateStep(totalSteps + 1)
 	}
 
+	const handleStepClick = (clicked: number) => {
+		if (clicked < currentStep) {
+			setDirection(-1)
+			updateStep(clicked)
+			return
+		}
+		if (clicked > currentStep) {
+			if (validateStep?.(currentStep) === false) {
+				return
+			}
+			setDirection(1)
+			updateStep(clicked)
+			return
+		}
+	}
+
 	return (
-		<div
-			className='flex min-h-full flex-1 flex-col items-center justify-center p-4 sm:aspect-[4/3] md:aspect-[2/1]'
-			{...rest}
-		>
+		<div className='flex min-h-full flex-1 flex-col items-center justify-center p-4' {...rest}>
 			<div
-				className={`mx-auto w-full max-w-md rounded-4xl shadow-xl ${stepCircleContainerClassName}`}
-				style={{ border: '1px solid #222' }}
+				className={`mx-auto w-full rounded-4xl shadow-xl ${stepCircleContainerClassName}`}
+				style={{ border: '1px solid var(--border' }}
 			>
+				{rest.stepperTitle && (
+					<div className='px-8 mt-8'>
+						<p className='title'>{rest.stepperTitle}</p>
+					</div>
+				)}
 				<div className={`${stepContainerClassName} flex w-full items-center p-8`}>
 					{stepsArray.map((_, index) => {
 						const stepNumber = index + 1
@@ -93,20 +132,14 @@ export default function Stepper({
 									renderStepIndicator({
 										step: stepNumber,
 										currentStep,
-										onStepClick: clicked => {
-											setDirection(clicked > currentStep ? 1 : -1)
-											updateStep(clicked)
-										},
+										onStepClick: handleStepClick,
 									})
 								) : (
 									<StepIndicator
 										step={stepNumber}
 										disableStepIndicators={disableStepIndicators}
 										currentStep={currentStep}
-										onClickStep={clicked => {
-											setDirection(clicked > currentStep ? 1 : -1)
-											updateStep(clicked)
-										}}
+										onClickStep={handleStepClick}
 									/>
 								)}
 								{isNotLastStep && <StepConnector isComplete={currentStep > stepNumber} />}
@@ -142,7 +175,7 @@ export default function Stepper({
 							)}
 							<button
 								onClick={isLastStep ? handleComplete : handleNext}
-								className='duration-350 flex items-center justify-center rounded-full bg-green-500 py-1.5 px-3.5 font-medium tracking-tight text-white transition hover:bg-green-600 active:bg-green-700'
+								className='duration-350 flex items-center justify-center rounded-full py-2.5 px-3.5 font-medium tracking-tight'
 								{...nextButtonProps}
 							>
 								{isLastStep ? 'Complete' : nextButtonText}
@@ -241,7 +274,7 @@ interface StepProps {
 }
 
 export function Step({ children }: StepProps) {
-	return <div className='px-8'>{children}</div>
+	return <div className='px-8 py-4 w-full'>{children}</div>
 }
 
 interface StepIndicatorProps {
@@ -269,17 +302,17 @@ function StepIndicator({ step, currentStep, onClickStep, disableStepIndicators =
 		>
 			<motion.div
 				variants={{
-					inactive: { scale: 1, backgroundColor: '#222', color: '#a3a3a3' },
-					active: { scale: 1, backgroundColor: '#5227FF', color: '#5227FF' },
-					complete: { scale: 1, backgroundColor: '#5227FF', color: '#3b82f6' },
+					inactive: { scale: 1, backgroundColor: 'var(--muted)', color: '#a3a3a3' },
+					active: { scale: 1, backgroundColor: 'var(--primary)', color: 'var(--primary)' },
+					complete: { scale: 1, backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' },
 				}}
 				transition={{ duration: 0.3 }}
 				className='flex h-8 w-8 items-center justify-center rounded-full font-semibold'
 			>
 				{status === 'complete' ? (
-					<CheckIcon className='h-4 w-4 text-black' />
+					<CheckIcon className='h-4 w-4' />
 				) : status === 'active' ? (
-					<div className='h-3 w-3 rounded-full bg-[#060010]' />
+					<div className='h-3 w-3 rounded-full bg-primary-foreground' />
 				) : (
 					<span className='text-sm'>{step}</span>
 				)}
@@ -295,7 +328,7 @@ interface StepConnectorProps {
 function StepConnector({ isComplete }: StepConnectorProps) {
 	const lineVariants: Variants = {
 		incomplete: { width: 0, backgroundColor: 'transparent' },
-		complete: { width: '100%', backgroundColor: '#5227FF' },
+		complete: { width: '100%', backgroundColor: 'var(--primary)' },
 	}
 
 	return (

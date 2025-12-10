@@ -2,8 +2,10 @@ import * as React from 'react'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Input, type InputProps } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+
+type InputProps = React.ComponentProps<typeof Input>
 
 export function PasswordInput({ className, ...props }: InputProps) {
 	const [showPassword, setShowPassword] = React.useState(false)
