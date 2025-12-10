@@ -4,6 +4,7 @@ import type { QuoteProduct, AddOn, CustomService, ProductDatabase, QuoteData, Pr
  * Calculates the add-ons price for a specific product based on required add-ons.
  * Handles percentage, multiplyer, and fixed price types.
  * For products with dependencies, finds matching dimension range for specific pricing.
+ * Dependencies use the same tier-based pricing logic as matrix pricing.
  */
 const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, basePrice: number): number => {
 	const addOns = productInfo.addOns
@@ -23,19 +24,21 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 					return true
 				}
 				if (dep.width === 0 && dep.height !== 0) {
-					return dep.height >= product.height
+					return dep.height <= product.height
 				}
 				if (dep.height === 0 && dep.width !== 0) {
-					return dep.width >= product.width
+					return dep.width <= product.width
 				}
-				return dep.width >= product.width && dep.height >= product.height
+				return dep.width <= product.width && dep.height <= product.height
 			})
 
 			if (suitableDependencies.length > 0) {
 				suitableDependencies.sort((a, b) => {
-					const aArea = (a.width || Infinity) * (a.height || Infinity)
-					const bArea = (b.width || Infinity) * (b.height || Infinity)
-					return aArea - bArea
+					// First compare by width, then by height (descending)
+					if (a.width !== b.width) {
+						return b.width - a.width
+					}
+					return b.height - a.height
 				})
 
 				addOnPrice = suitableDependencies[0].price
@@ -58,24 +61,30 @@ const calculateAddOnsPrice = (productInfo: Product, product: QuoteProduct, baseP
 	return total
 }
 /**
- * Finds the exact matching price from the price matrix based on product dimensions.
- * Returns the price from the matrix entry that exactly matches the product's width and height.
- * Returns 0 if no exact match is found, as matrix pricing requires exact dimensional matches.
+ * Finds the suitable price from the price matrix based on product dimensions.
+ * Matrix entries represent price tiers - the price applies until the next tier is reached.
+ * Returns the price from the largest matrix entry where both width and height are <= product dimensions.
+ * Returns 0 if no suitable entry is found.
  */
 const findMatrixPrice = (product: QuoteProduct, productInfo: Product): number => {
 	if (!productInfo.priceMatrix || productInfo.priceMatrix.length === 0) {
-		return 0 // No pricing available without matrix
+		return 0
 	}
 
 	const suitableMatrices = productInfo.priceMatrix.filter(
-		matrix => matrix.width >= product.width && matrix.height >= product.height,
+		matrix => matrix.width <= product.width && matrix.height <= product.height,
 	)
 
 	if (suitableMatrices.length === 0) {
-		return 0 // No suitable size found
+		return 0
 	}
 
-	suitableMatrices.sort((a, b) => a.width * a.height - b.width * b.height)
+	suitableMatrices.sort((a, b) => {
+		if (a.width !== b.width) {
+			return b.width - a.width
+		}
+		return b.height - a.height
+	})
 
 	return suitableMatrices[0].price
 }
@@ -93,8 +102,9 @@ export const isProductPricingValid = (product: QuoteProduct, productDatabase: Pr
 			return false
 		}
 
+		// Check if there's a matrix entry where both dimensions are <= product dimensions
 		const hasSuitableSize = productInfo.priceMatrix.some(
-			matrix => matrix.width >= product.width && matrix.height >= product.height,
+			(matrix: any) => matrix.width <= product.width && matrix.height <= product.height,
 		)
 		return hasSuitableSize
 	}
